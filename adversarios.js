@@ -495,11 +495,13 @@ const DRAGON = (function () {
   // Uma imagem pode ter versão para o tema claro, guardada com a mesma chave seguida de "-claro".
   const temaClaro = () => { const t = document.documentElement.getAttribute("data-theme"); return t ? t === "light" : !window.matchMedia("(prefers-color-scheme: dark)").matches; };
   const fotoDoTema = (fotos, k) => (temaClaro() && fotos[k + "-claro"]) || fotos[k];
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  const repintarTema = () => {
     document.querySelectorAll(".adv img[data-foto]:not([hidden])").forEach((img) => {
       const p = fotosPorElenco[img.dataset.doc]; if (p) p.then((fotos) => { if (fotos[img.dataset.foto + "-claro"]) img.src = fotoDoTema(fotos, img.dataset.foto); });
     });
-  });
+  };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repintarTema);
+  window.addEventListener("dragon-tema", repintarTema); // botão de tema do HUB
   function pintarFotos() {
     const pendentes = [...document.querySelectorAll("img[data-foto][hidden]")];
     for (const doc of new Set(pendentes.map((i) => i.dataset.doc))) {

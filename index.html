@@ -8,6 +8,17 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta name="theme-color" content="#0a0a0a">
+<script>
+/* Tema: aplica antes de desenhar a página. Sem escolha salva, segue o aparelho. */
+(function(){var K='dragon-hub-tema',r=document.documentElement,mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function salvo(){try{var t=localStorage.getItem(K);return t==='light'||t==='dark'?t:null}catch(e){return null}}
+  function atual(){return r.getAttribute('data-theme')||(mq.matches?'dark':'light')}
+  function pintar(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',atual()==='dark'?'#0a0a0a':'#ffffff')}
+  var t=salvo();if(t)r.setAttribute('data-theme',t);pintar();
+  mq.addEventListener('change',function(){pintar()});
+  window.DragonTema={atual:atual,alternar:function(){var n=atual()==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem(K,n)}catch(e){}pintar();window.dispatchEvent(new Event('dragon-tema'));return n}};
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -171,7 +182,8 @@ td.act .star.on{color:var(--accent-text)}td.act .star.on svg{fill:currentColor}t
 td.pcol{white-space:nowrap;max-width:170px}.pwho{display:inline-flex;align-items:center;gap:0;max-width:170px}.pwho .pn{font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.pwho .pn small{display:block;font-weight:400;color:var(--muted);font-family:var(--mono);font-size:10.5px}.pnone{color:var(--muted)}.lnm{font-weight:600;font-size:12.5px;vertical-align:middle;margin-right:8px}
 .desc.xl{border-color:var(--accent);color:var(--accent-dark)}
 #eLabels .chip2{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;font-size:12.5px}#eLabels .chip2 button{color:#e5533d;font-size:14px;line-height:1}td.act .del:hover{color:#e5533d}
-@media (prefers-color-scheme:dark){.pltag.pos{background:#14532d;color:#bbf7d0}.pltag.adj{background:#7c2d12;color:#fed7aa}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pltag.pos{background:#14532d;color:#bbf7d0}:root:not([data-theme="light"]) .pltag.adj{background:#7c2d12;color:#fed7aa}}
+:root[data-theme="dark"] .pltag.pos{background:#14532d;color:#bbf7d0}:root[data-theme="dark"] .pltag.adj{background:#7c2d12;color:#fed7aa}
 .plnote{display:block;font-size:12.5px;color:var(--fg);white-space:normal;max-width:420px;margin-top:3px;font-style:italic}
 .pcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;cursor:pointer;min-width:0}
 .pcard:hover{border-color:var(--muted)}.pcard .row{display:flex;align-items:center;gap:12px;min-width:0}
@@ -184,6 +196,7 @@ td.pcol{white-space:nowrap;max-width:170px}.pwho{display:inline-flex;align-items
 .play svg{width:12px;height:12px;fill:currentColor;margin-left:2px}
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 .gate .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:32px 28px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:14px;text-align:center}
+.gate .gtheme{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px))}
 .gate .glogo img{width:min(210px,60%);height:auto;margin:-6px auto -4px}
 .gate p{margin:0;color:var(--muted);line-height:1.45}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border-radius:10px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15px}
@@ -560,6 +573,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
   const tick=()=>{const k=Math.min(1,(Date.now()-t0)/D);const e=1-Math.pow(1-k,2.2);bi.style.width=(e*100)+'%';pc.textContent=Math.round(e*100)+'%';if(k<1)requestAnimationFrame(tick);else{sp.classList.add('out');setTimeout(()=>sp.remove(),700)}};requestAnimationFrame(tick)})();</script>
 
 <div class="gate" id="gate">
+  <button type="button" class="bell gtheme" title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro" onclick="DragonTema.alternar()"><svg class="only-dark" viewBox="0 0 16 16"><path d="M8 4.5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM7.300 0.500h1.400v2.300H7.300zM7.300 13.200h1.400v2.300H7.300zM0.500 7.300h2.300v1.400H0.500zM13.200 7.300h2.300v1.400h-2.300zM2.200 3.200l1-1 1.600 1.600-1 1zM11.200 12.200l1-1 1.600 1.600-1 1zM2.200 12.800l1.600-1.600 1 1-1.600 1.600zM11.200 3.800l1.600-1.600 1 1-1.600 1.600z"/></svg><svg class="only-light" viewBox="0 0 16 16"><path d="M13.500 10.200A6 6 0 0 1 5.800 2.500a6 6 0 1 0 7.700 7.700z"/></svg></button>
   <div class="card">
     <div class="glogo"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGON HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGON HUB"></div>
     <p id="gateMsg">Acesso restrito à equipe. Entre com sua conta Google.</p>
@@ -592,6 +606,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
   <div class="spacer"></div>
   <button type="button" class="bell" id="chatBtn" title="Mensagens" aria-label="Mensagens" hidden><svg viewBox="0 0 16 16"><path d="M8 2C4.1 2 1 4.5 1 7.6c0 1.6.8 3 2.1 4L2.4 14l3-1.3c.8.2 1.7.4 2.6.4 3.9 0 7-2.5 7-5.5S11.9 2 8 2z"/></svg><span class="n" id="chatN" hidden></span></button>
   <button type="button" class="bell" id="bell" title="Notificações" aria-label="Notificações" hidden><svg viewBox="0 0 16 16"><path d="M8 1.5a4 4 0 0 0-4 4v2.6L2.6 11h10.8L12 8.1V5.5a4 4 0 0 0-4-4zM6.2 12.5a1.8 1.8 0 0 0 3.6 0z"/></svg><span class="n" id="bellN" hidden></span></button>
+  <button type="button" class="bell" id="themeBtn" title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro"><svg class="only-dark" viewBox="0 0 16 16"><path d="M8 4.5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM7.300 0.500h1.400v2.300H7.300zM7.300 13.200h1.400v2.300H7.300zM0.500 7.300h2.300v1.400H0.500zM13.200 7.300h2.300v1.400h-2.300zM2.200 3.200l1-1 1.600 1.600-1 1zM11.200 12.200l1-1 1.600 1.600-1 1zM2.200 12.800l1.600-1.600 1 1-1.600 1.600zM11.200 3.800l1.600-1.600 1 1-1.600 1.600z"/></svg><svg class="only-light" viewBox="0 0 16 16"><path d="M13.500 10.200A6 6 0 0 1 5.800 2.500a6 6 0 1 0 7.700 7.700z"/></svg></button>
   <button type="button" class="bell" id="installBtn" title="Instalar o app no celular ou tablet" aria-label="Instalar app" hidden><svg viewBox="0 0 16 16"><path d="M5 1h6a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 11 15H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 1zm0 1.5v10h6v-10zM8 4v4.2l1.6-1.6.9.9L8 10 5.5 7.5l.9-.9L8 8.2V4z"/></svg></button>
   <div class="user" id="userBox" hidden><span class="av" id="userAv" style="width:28px;height:28px;font-size:12px"></span><span id="userName"></span><button type="button" id="logoutBtn">sair</button></div>
   <div class="src" hidden>
@@ -1220,6 +1235,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
     if(e.code==='auth/popup-blocked'){auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());return}
     err.textContent='Não foi possível entrar: '+(e.message||e.code);err.hidden=false}};
   document.getElementById('logoutBtn').onclick=()=>auth.signOut();
+  document.getElementById('themeBtn').onclick=()=>window.DragonTema.alternar();
   function deny(u,why){gate.hidden=false;box.hidden=true;loginUI(false);window.DragonHub.setMe(null);
     msg.innerHTML=why+' <br><br><a href="#" id="swap">Entrar com outra conta</a>';document.getElementById('swap').onclick=e=>{e.preventDefault();auth.signOut()}}
   auth.onAuthStateChanged(async u=>{
