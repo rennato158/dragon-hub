@@ -1,8 +1,8 @@
 /* DRAGON HUB · service worker: permite instalar o app e abre mais rápido.
    A página e os dados vêm sempre da rede quando há conexão (nada desatualizado);
    sem conexão, abre a última versão guardada. Firebase, YouTube e Google não passam por aqui. */
-const CACHE='dragon-hub-v6';
-const CORE=['./','./index.html','./manifest.webmanifest','./assets/cut.js','./config.js','./adversarios.js','./adversarios.css','./assets/logo-dragon-hub.svg','./assets/logo-dragon-hub-escuro.png','./assets/logo-dragon-hub-claro.png','./assets/escudo-dragon.png','./assets/capa-jogo.jpg','./assets/icon-192.png','./assets/icon-512.png'];
+const CACHE='dragon-hub-v7';
+const CORE=['./','./index.html','./manifest.webmanifest','./assets/cut.js','./config.js','./glossario.js','./adversarios.js','./adversarios.css','./assets/logo-dragon-hub.svg','./assets/logo-dragon-hub-escuro.png','./assets/logo-dragon-hub-claro.png','./assets/escudo-dragon.png','./assets/capa-jogo.jpg','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
