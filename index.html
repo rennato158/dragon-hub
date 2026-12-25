@@ -19,7 +19,7 @@
 :root{
   /* Paleta DRAGON (atleticogoianiense.com.br): preto, branco e o vermelho de ação */
   --bg:#f3f3f6; --panel:#ffffff; --panel2:#e9e9ee; --line:#dcdce2;
-  --fg:#111114; --muted:#5c5c66; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#8f1409; --accent-text:#b32114;
+  --fg:#111114; --muted:#5c5c66; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#8f1409; --accent-text:#b32114; --splash:#ffffff;
   --display:"Saira Condensed","Arial Narrow",Impact,sans-serif;
   --body:"Inter","Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -28,12 +28,17 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0a0a0a; --panel:#151515; --panel2:#1e1e1e; --line:#2a2a2a;
-  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d;
+  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d; --splash:#000000;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0a0a0a; --panel:#151515; --panel2:#1e1e1e; --line:#2a2a2a;
-  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d;
+  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d; --splash:#000000;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}
+
+/* imagens por tema */
+.only-dark{display:none!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .only-dark{display:block!important}:root:not([data-theme="light"]) .only-light{display:none!important}}
+:root[data-theme="dark"] .only-dark{display:block!important}:root[data-theme="dark"] .only-light{display:none!important}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -46,16 +51,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .brand{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.04em;line-height:1;text-transform:uppercase}
 .brand b{color:var(--accent)}
-.splash{position:fixed;inset:0;z-index:1000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;transition:opacity .6s ease,visibility .6s}
+.splash{position:fixed;inset:0;z-index:1000;background:var(--splash);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;transition:opacity .6s ease,visibility .6s}
 .splash.out{opacity:0;visibility:hidden}
 .splash .sb{width:clamp(110px,24vw,150px);height:auto;display:block;margin:6px 0 2px;animation:spIn .9s cubic-bezier(.2,.8,.2,1) both}
 .splash .sb b{color:#c8281a}
-.splash .lg{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:10px;animation:spIn .9s cubic-bezier(.2,.8,.2,1) both}.splash .lg img{width:min(120px,30vw);height:auto;display:block}
+.splash .lg{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:10px;animation:spIn .9s cubic-bezier(.2,.8,.2,1) both}.splash .lg img{width:min(300px,64vw);height:auto;display:block}
 .splash .lg small{font-family:var(--body);font-weight:500;font-size:6px;letter-spacing:.06em;line-height:1;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap}
-.splash .st{font-family:var(--display);font-weight:600;font-size:clamp(13px,2.6vw,18px);letter-spacing:.2em;max-width:92vw;line-height:1.4;text-transform:uppercase;color:rgba(255,255,255,.72);animation:spIn .9s .25s cubic-bezier(.2,.8,.2,1) both}
-.splash .bar{width:min(280px,70vw);height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:14px;animation:spIn .6s .4s both}
+.splash .st{font-family:var(--display);font-weight:600;font-size:clamp(13px,2.6vw,18px);letter-spacing:.2em;max-width:92vw;line-height:1.4;text-transform:uppercase;color:var(--muted);animation:spIn .9s .25s cubic-bezier(.2,.8,.2,1) both}
+.splash .bar{width:min(280px,70vw);height:3px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:14px;animation:spIn .6s .4s both}
 .splash .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8281a,#ff8f7d);border-radius:3px}
-.splash .pc{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.45);letter-spacing:.08em;margin-top:-6px}
+.splash .pc{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em;margin-top:-6px}
 @keyframes spIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes spLoad{to{width:100%}}
 @media (prefers-reduced-motion:reduce){.splash .sb,.splash .st,.splash .bar{animation:none}}
@@ -179,7 +184,7 @@ td.pcol{white-space:nowrap;max-width:170px}.pwho{display:inline-flex;align-items
 .play svg{width:12px;height:12px;fill:currentColor;margin-left:2px}
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 .gate .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:32px 28px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:14px;text-align:center}
-.gate .brand{font-size:36px}
+.gate .glogo img{width:min(210px,60%);height:auto;margin:-6px auto -4px}
 .gate p{margin:0;color:var(--muted);line-height:1.45}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border-radius:10px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15px}
 .gbtn svg{width:18px;height:18px}
@@ -548,15 +553,13 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
 </style>
 </head>
 <body>
-<div class="splash" id="splash" role="status" aria-label="Carregando DRAGON HUB"><div class="lg"><img src="assets/escudo-dragon.png" alt="DRAGON"><small>Atlético Clube Goianiense</small></div><img class="sb" src="assets/logo-dragon-hub-texto.svg" alt="DRAGON HUB"><div class="st">Diretório de Vídeos do Atlético Clube Goianiense</div><div class="bar"><i></i></div><div class="pc" id="splashPc">0%</div></div>
-<script>(function(){const lg=document.querySelector('#splash .lg'),im=lg.querySelector('img'),tx=lg.querySelector('small');
-  const fit=()=>{const w=im.getBoundingClientRect().width;if(!w)return;tx.style.fontSize='10px';const tw=tx.scrollWidth;if(tw)tx.style.fontSize=(10*w/tw*0.98)+'px'};im.complete?fit():im.addEventListener('load',fit);if(document.fonts)document.fonts.ready.then(fit);window.addEventListener('resize',fit)})();
-(function(){const sp=document.getElementById('splash'),pc=document.getElementById('splashPc'),bi=sp.querySelector('.bar i'),t0=Date.now(),D=5000;
+<div class="splash" id="splash" role="status" aria-label="Carregando DRAGON HUB"><div class="lg"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGON HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGON HUB"></div><div class="st">Diretório de Vídeos do Atlético Clube Goianiense</div><div class="bar"><i></i></div><div class="pc" id="splashPc">0%</div></div>
+<script>(function(){const sp=document.getElementById('splash'),pc=document.getElementById('splashPc'),bi=sp.querySelector('.bar i'),t0=Date.now(),D=5000;
   const tick=()=>{const k=Math.min(1,(Date.now()-t0)/D);const e=1-Math.pow(1-k,2.2);bi.style.width=(e*100)+'%';pc.textContent=Math.round(e*100)+'%';if(k<1)requestAnimationFrame(tick);else{sp.classList.add('out');setTimeout(()=>sp.remove(),700)}};requestAnimationFrame(tick)})();</script>
 
 <div class="gate" id="gate">
   <div class="card">
-    <div class="brand">DRAGON <b>HUB</b></div>
+    <div class="glogo"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGON HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGON HUB"></div>
     <p id="gateMsg">Acesso restrito à equipe. Entre com sua conta Google.</p>
     <button class="gbtn" id="googleBtn" type="button"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.7 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.3 0 11.7-2.1 15.6-5.7l-7.5-5.8c-2.1 1.4-4.8 2.3-8.1 2.3-6.3 0-11.6-3.9-13.5-9.4l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>
     <div class="or" id="gateOr">ou</div>
