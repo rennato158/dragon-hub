@@ -19,7 +19,7 @@
 :root{
   /* Paleta DRAGON (atleticogoianiense.com.br): preto, branco e o vermelho de ação */
   --bg:#f3f3f6; --panel:#ffffff; --panel2:#e9e9ee; --line:#dcdce2;
-  --fg:#111114; --muted:#5c5c66; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#8f1409; --accent-text:#b32114; --splash:#ffffff;
+  --fg:#111114; --muted:#5c5c66; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#8f1409; --accent-text:#b32114; --splash:#ffffff; --adv-perigo:#c0392b;
   --display:"Saira Condensed","Arial Narrow",Impact,sans-serif;
   --body:"Inter","Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -28,11 +28,11 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0a0a0a; --panel:#151515; --panel2:#1e1e1e; --line:#2a2a2a;
-  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d; --splash:#000000;
+  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d; --splash:#000000; --adv-perigo:#f08a8a;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0a0a0a; --panel:#151515; --panel2:#1e1e1e; --line:#2a2a2a;
-  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d; --splash:#000000;
+  --fg:#ffffff; --muted:#a3a3a3; --accent:#c8281a; --accent-fg:#ffffff; --accent-dark:#ff8f7d; --accent-text:#ff8f7d; --splash:#000000; --adv-perigo:#f08a8a;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}
 
 /* imagens por tema */
@@ -549,8 +549,10 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
   .mrow2 .d{grid-area:d;font-size:12px}.mrow2 .t{grid-area:t}.mrow2 .ven{grid-area:ven;min-width:0}.mrow2 .acts{grid-area:a}.mrow2 .fx{grid-area:fx;gap:8px}
   .mrow2 .fx .tm{font-size:13.5px}
 }
-@media (max-width:380px){.cards:not(.list){grid-template-columns:1fr}header .nav button{font-size:10.5px;padding:11px 2px}}
+@media (max-width:720px){header .nav button{padding:11px 2px;font-size:11px;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:380px){.cards:not(.list){grid-template-columns:1fr}header .nav button{font-size:10px;padding:11px 1px;letter-spacing:-.01em}}
 </style>
+<link rel="stylesheet" href="adversarios.css">
 </head>
 <body>
 <div class="splash" id="splash" role="status" aria-label="Carregando DRAGON HUB"><div class="lg"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGON HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGON HUB"></div><div class="st">Diretório de Vídeos do Atlético Clube Goianiense</div><div class="bar"><i></i></div><div class="pc" id="splashPc">0%</div></div>
@@ -586,7 +588,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
     <div class="title" id="matchTitle">DRAGON HUB</div>
     <div class="meta" id="matchMeta"></div>
   </div>
-  <nav class="nav" id="nav"><button type="button" class="on" data-view="home">Diretório</button><button type="button" data-view="lances" hidden>Lances</button><button type="button" data-view="indiv">Individuais</button><button type="button" data-view="comps" id="navComps" hidden>Competições</button><button type="button" data-view="plays" id="navPlays">Playlists</button><button type="button" data-view="elenco" id="navElenco" hidden>Usuários</button></nav>
+  <nav class="nav" id="nav"><button type="button" class="on" data-view="home">Diretório</button><button type="button" data-view="lances" hidden>Lances</button><button type="button" data-view="indiv">Individuais</button><button type="button" data-view="comps" id="navComps" hidden>Competições</button><button type="button" data-view="plays" id="navPlays">Playlists</button><button type="button" data-view="adv" id="navAdv" hidden>Adversários</button><button type="button" data-view="elenco" id="navElenco" hidden>Usuários</button></nav>
   <div class="spacer"></div>
   <button type="button" class="bell" id="chatBtn" title="Mensagens" aria-label="Mensagens" hidden><svg viewBox="0 0 16 16"><path d="M8 2C4.1 2 1 4.5 1 7.6c0 1.6.8 3 2.1 4L2.4 14l3-1.3c.8.2 1.7.4 2.6.4 3.9 0 7-2.5 7-5.5S11.9 2 8 2z"/></svg><span class="n" id="chatN" hidden></span></button>
   <button type="button" class="bell" id="bell" title="Notificações" aria-label="Notificações" hidden><svg viewBox="0 0 16 16"><path d="M8 1.5a4 4 0 0 0-4 4v2.6L2.6 11h10.8L12 8.1V5.5a4 4 0 0 0-4-4zM6.2 12.5a1.8 1.8 0 0 0 3.6 0z"/></svg><span class="n" id="bellN" hidden></span></button>
@@ -862,6 +864,34 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
     <select id="aGroup" aria-label="Grupo" style="width:auto"><option value="">Todos os grupos</option></select>
     <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)"><input type="checkbox" id="aOnly"> só com lances</label></div>
   <div class="cards" id="aCards"><div class="emptyl">Carregando…</div></div>
+</div>
+
+<div class="adv" id="adv" hidden>
+  <div class="adv-barra">
+    <a class="icone" id="adv-voltar" href="#/adv" aria-label="Voltar" hidden><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+    <h2>Adversários</h2>
+    <button type="button" class="icone" id="adv-abrir-busca" aria-label="Buscar atleta ou equipe" title="Buscar atleta ou equipe"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <button type="button" class="icone" id="adv-atualizar" aria-label="Atualizar dados" title="Atualizar dados"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.3L20 15.500M20 20v-4.500h-4.500"/></svg></button>
+  </div>
+  <div id="adv-tela"></div>
+</div>
+<div class="adv" id="adv-camadas">
+  <div class="camada" id="adv-busca" role="dialog" aria-label="Busca">
+    <header>
+      <input id="adv-campo-busca" type="search" placeholder="Buscar atleta ou equipe" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="icone" data-fechar aria-label="Fechar busca"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="resultados" id="adv-resultados"></div>
+  </div>
+  <div class="camada" id="adv-janela" role="dialog" aria-label="Material">
+    <header>
+      <b id="adv-janela-titulo"></b>
+      <a class="icone" id="adv-janela-externo" target="_blank" rel="noopener" aria-label="Abrir fora do app"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      <button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <iframe id="adv-janela-quadro" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+  </div>
+  <div id="adv-aviso" role="status" aria-live="polite"></div>
 </div>
 
 <div class="elenco" id="elenco" hidden>
@@ -1235,7 +1265,7 @@ function setMe(m){
   if(unsubC){unsubC();unsubC=null}if(unsubJ){unsubJ();unsubJ=null}
   const staffNow=!!m&&(['Comissão','Coordenação'].includes(m.role)||m.func==='Administrador');const guest=!!m&&m.role==='Convidado'&&!staffNow;
   document.getElementById('navComps').hidden=!(staffNow||guest);
-  nav.querySelector('[data-view=home]').hidden=guest;nav.querySelector('[data-view=indiv]').hidden=guest;nav.querySelector('[data-view=lances]').hidden=true;nav.querySelector('[data-view=plays]').hidden=guest||!m;document.getElementById('addPlay').hidden=!staffNow;document.getElementById('pHint').hidden=!staffNow;
+  nav.querySelector('[data-view=home]').hidden=guest;nav.querySelector('[data-view=indiv]').hidden=guest;nav.querySelector('[data-view=lances]').hidden=true;nav.querySelector('[data-view=plays]').hidden=guest||!m;nav.querySelector('[data-view=adv]').hidden=guest||!m;if(window.DragonAdv)window.DragonAdv.sessao(m&&!guest?m:null);document.getElementById('addPlay').hidden=!staffNow;document.getElementById('pHint').hidden=!staffNow;
   if(unsubP){unsubP();unsubP=null}playlist=null;
   if(m&&!guest){const byQ={};const apply=()=>{const all={};Object.values(byQ).flat().forEach(p=>all[p.id]=p);playlists=Object.values(all).sort((a,b)=>(b.updatedAt?.seconds||0)-(a.updatedAt?.seconds||0));renderPlaylists();if(playlist){const np=playlists.find(x=>x.id===playlist.id);if(np)playlist=np}window.DragonPlayer.refresh();if(chatId)renderMsgs()};const onErr=e=>{document.getElementById('pCards').innerHTML='<div class="emptyl">Erro ao carregar: '+(e.code||e.message)+'</div>'};
     const subs=[db.collection('playlists').where('shareMembers','array-contains',m.id).onSnapshot(sn=>{byQ.sh=sn.docs.map(d=>Object.assign({id:d.id},d.data()));apply()},onErr)];
@@ -1277,13 +1307,14 @@ function setMe(m){
   if(!admin&&!elencoEl.hidden)show('home');
 }
 function show(v,keepAthlete){
+  if(v==='adv'&&(!me||(me.role==='Convidado'&&!isStaff())))v='home';
   if(v==='elenco'&&!(me&&me.func==='Administrador'))v='home';
   if(!keepAthlete&&v!=='lances'){athlete=null}
   if(!keepAthlete&&v==='lances'&&playlist){playlist=null;if(currentVideo){const cv=videos.find(x=>x.id===currentVideo);if(cv)playVideo(cv)}else window.DragonPlayer.loadLances({instances:[],rows:[]})}
   if(v!=='lances')playlist=null;
   if(!keepAthlete&&v==='lances'&&athlete){athlete=null;if(currentVideo){const cv=videos.find(x=>x.id===currentVideo);if(cv)playVideo(cv)}}
   document.getElementById('xmlSeg').hidden=!!athlete||document.getElementById('xmlSeg').hidden;
-  appEl.hidden=v!=='lances';elencoEl.hidden=v!=='elenco';document.getElementById('home').hidden=v!=='home';document.getElementById('indiv').hidden=v!=='indiv';document.getElementById('notifs').hidden=v!=='notifs';document.getElementById('comps').hidden=v!=='comps';document.getElementById('plays').hidden=v!=='plays';document.getElementById('chat').hidden=v!=='chat';if(v==='chat')chatMarkRead();
+  appEl.hidden=v!=='lances';elencoEl.hidden=v!=='elenco';document.getElementById('home').hidden=v!=='home';document.getElementById('indiv').hidden=v!=='indiv';document.getElementById('notifs').hidden=v!=='notifs';document.getElementById('comps').hidden=v!=='comps';document.getElementById('plays').hidden=v!=='plays';document.getElementById('adv').hidden=v!=='adv';if(window.DragonAdv)window.DragonAdv.visivel(v==='adv');document.getElementById('chat').hidden=v!=='chat';if(v==='chat')chatMarkRead();
   document.querySelector('header .match').hidden=true;
   document.getElementById('ibar').hidden=!(v==='lances'&&athlete);
   document.getElementById('pbar').hidden=!(v==='lances'&&playlist);
@@ -2731,7 +2762,7 @@ document.getElementById('cropOk').onclick=()=>{
   photo=out.toDataURL('image/jpeg',0.85);cropBox.hidden=true;renderAv();
 };
 show('home');
-return {setMe,favHas,favClick,noteClick,annClick,markDelete,canTrim,trimOrig,trimSave,athleteFor:t=>{const ids=resolveText(t);const m=ids.length===1?members.find(x=>x.id===ids[0]):null;return m?{id:m.id,name:m.name,photo:m.photo||'',num:m.number}:null},canFav:()=>isStaff(),canDl:()=>isStaff()};
+return {setMe,show,isAdmin:()=>!!me&&me.func==='Administrador',favHas,favClick,noteClick,annClick,markDelete,canTrim,trimOrig,trimSave,athleteFor:t=>{const ids=resolveText(t);const m=ids.length===1?members.find(x=>x.id===ids[0]):null;return m?{id:m.id,name:m.name,photo:m.photo||'',num:m.number}:null},canFav:()=>isStaff(),canDl:()=>isStaff()};
 })();
 </script>
 <script id="data" type="application/json">{"instances": [], "rows": []}</script>
@@ -3064,5 +3095,6 @@ window.DragonPlayer={loadYT,loadLances:load,ytId,parseXml,ytDuration,time:()=>P.
   document.getElementById('instForm').onsubmit=e=>e.preventDefault();
 })();
 </script>
+<script src="adversarios.js"></script>
 </body>
 </html>

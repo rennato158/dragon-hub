@@ -7,6 +7,8 @@ Mesmas funções do Dimas HUB, com a identidade do DRAGON (preto, branco e verme
 - `index.html` — o app inteiro.
 - `config.js` — dados do projeto Firebase, e-mail do primeiro administrador e (opcional) Google Drive.
 - `firestore.rules` — regras de acesso do Firestore (publicar no Console do Firebase).
+- `adversarios.js` / `adversarios.css` — aba **Adversários** (competições, equipes, elencos e fichas dos atletas adversários),
+  incorporada do app DRAGON Adversários. Os dados ficam na coleção `adversarios` do Firestore.
 - `assets/` — ícones, logotipos, capa padrão e o recorte de MP4 (`cut.js`).
 
 Dados e imagens (fotos, escudos, capas) ficam no Firestore; o login é pelo Firebase Authentication
