@@ -265,4 +265,9 @@
 .adv .camada header { margin: 0; flex-wrap: nowrap; }
 .adv #adv-aviso { z-index: 500; bottom: calc(84px + env(safe-area-inset-bottom)); }
 .adv .entrada-erro:empty { min-height: 0; margin: 0; }
+.adv .video button { overflow: hidden; }
+.adv .video .capa-video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; z-index: 0; }
+.adv .video button:has(.capa-video)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.45)); z-index: 1; }
+.adv .video button i { position: relative; z-index: 2; box-shadow: 0 2px 14px rgba(0,0,0,.5); }
+.adv .video button:has(.capa-video) { font-size: 0; }
 @media (min-width: 900px) { .adv .equipe .col-ficha { top: 12px; max-height: calc(100dvh - 24px); } }

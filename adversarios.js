@@ -40,9 +40,9 @@ const DRAGON = (function () {
     const u = String(url || "").trim();
     if (!u) return null;
     const yt = youtubeId(u);
-    if (yt) return { tipo: "youtube", embed: "https://www.youtube-nocookie.com/embed/" + yt + "?rel=0&playsinline=1", externo: u };
+    if (yt) return { tipo: "youtube", capa: "https://i.ytimg.com/vi/" + yt + "/hqdefault.jpg", embed: "https://www.youtube-nocookie.com/embed/" + yt + "?rel=0&playsinline=1", externo: u };
     const id = driveId(u);
-    if (id) return { tipo: "drive", embed: "https://drive.google.com/file/d/" + id + "/preview", externo: "https://drive.google.com/file/d/" + id + "/view" };
+    if (id) return { tipo: "drive", capa: "https://drive.google.com/thumbnail?id=" + id + "&sz=w1280", embed: "https://drive.google.com/file/d/" + id + "/preview", externo: "https://drive.google.com/file/d/" + id + "/view" };
     return /^https?:\/\//.test(u) ? { tipo: "link", embed: "", externo: u } : null;
   }
 
@@ -196,6 +196,8 @@ const DRAGON = (function () {
   const IC_LINK = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
   /* O Google às vezes recusa miniaturas quando muitas são pedidas juntas: tenta de novo antes de desistir. */
+  // capa do vídeo que não carregou: tenta o outro endereço do Drive e, se também falhar, sai (fica o fundo padrão)
+  window.advCapaFalhou = (img) => { const m = img.src.match(/drive\.google\.com\/thumbnail\?id=([\w-]+)/); if (m && !img.dataset.outra) { img.dataset.outra = "1"; img.src = "https://lh3.googleusercontent.com/d/" + m[1] + "=w1280"; } else img.remove(); };
   window.imgFalhou = function (img) {
     const n = Number(img.dataset.tentativa || 0), id = DRAGON.driveId(img.src) || img.dataset.id;
     if (!id || n >= 3) { if (img.dataset.reserva) img.outerHTML = img.dataset.reserva; else img.remove(); return; }
@@ -361,7 +363,7 @@ const DRAGON = (function () {
     };
     const v = midia(a.video);
     let video = "";
-    if (v && v.embed) video = '<section class="bloco"><h3>Vídeo</h3><div class="video"><button data-tocar="' + esc(v.embed) + '"><i><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg></i>Assistir vídeo</button></div></section>';
+    if (v && v.embed) video = '<section class="bloco"><h3>Vídeo</h3><div class="video"><button data-tocar="' + esc(v.embed) + '">' + (v.capa ? '<img class="capa-video" src="' + esc(v.capa) + '" alt="" referrerpolicy="no-referrer" onerror="advCapaFalhou(this)">' : "") + '<i><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg></i>Assistir vídeo</button></div></section>';
     else if (v) video = '<section class="bloco"><h3>Vídeo</h3><div class="video-vazio"><a class="botao" target="_blank" rel="noopener" href="' + esc(v.externo) + '">' + IC_VIDEO + "Abrir vídeo</a></div></section>";
     else video = '<section class="bloco"><h3>Vídeo</h3><div class="video-vazio"><span>Nenhum vídeo cadastrado.</span>' + (ehAdmin() ? '<button class="botao contorno" data-editar="Video">' + IC_VIDEO + "Adicionar vídeo</button>" : "") + "</div></section>";
     estado.atleta = a; estado.equipe = equipe;
