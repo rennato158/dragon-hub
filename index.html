@@ -579,7 +579,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
 <link rel="stylesheet" href="adversarios.css">
 </head>
 <body>
-<div class="splash" id="splash" role="status" aria-label="Carregando DRAGON HUB"><div class="lg"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGON HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGON HUB"></div><div class="st">Diretório de Vídeos do Atlético Clube Goianiense</div><div class="bar"><i></i></div><div class="pc" id="splashPc">0%</div></div>
+<div class="splash" id="splash" role="status" aria-label="Carregando DRAGON HUB"><div class="lg"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGON HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGON HUB"></div><div class="st">Centro de Inteligência Atlético Clube Goianiense</div><div class="bar"><i></i></div><div class="pc" id="splashPc">0%</div></div>
 <script>(function(){const sp=document.getElementById('splash'),pc=document.getElementById('splashPc'),bi=sp.querySelector('.bar i'),t0=Date.now(),D=5000;
   const tick=()=>{const k=Math.min(1,(Date.now()-t0)/D);const e=1-Math.pow(1-k,2.2);bi.style.width=(e*100)+'%';pc.textContent=Math.round(e*100)+'%';if(k<1)requestAnimationFrame(tick);else{sp.classList.add('out');setTimeout(()=>sp.remove(),700)}};requestAnimationFrame(tick)})();</script>
 

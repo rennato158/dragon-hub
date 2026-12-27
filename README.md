@@ -1,6 +1,6 @@
 # DRAGON HUB
 
-Diretório de vídeos do Atlético Clube Goianiense: player de vídeo + lances do XML de tagueamento
+Centro de Inteligência Atlético Clube Goianiense: player de vídeo + lances do XML de tagueamento
 (Sportscode/Nacsport), individuais por atleta, playlists, conversas, avisos, usuários e grupos.
 Mesmas funções do Dimas HUB, com a identidade do DRAGON (preto, branco e vermelho).
 
