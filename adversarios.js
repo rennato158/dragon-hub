@@ -1119,9 +1119,12 @@ const DRAGON = (function () {
   }
   const IC_CAMPO = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="2.500"/></svg>';
   const IC_PDF = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-  const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", tf: "", tfSrc: null, alvo: null }; // tf: foto do técnico guardada ("fotoq:chave"); tfSrc: foto nova ainda não salva
+  const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", tf: "", tfSrc: null, alvo: null, xy: {}, z: {}, sel: null, arrastou: false }; // xy: posições arrastadas à mão (por vaga); z: tamanho da foto (por vaga) // tf: foto do técnico guardada ("fotoq:chave"); tfSrc: foto nova ainda não salva
   const atletaDe = (id) => escal.lista.find((a) => a.id === id) || null;
   const linhaEscal = (a) => [a.estatura ? a.estatura.replace(" m", "") : "", a.idade ? a.idade + " anos" : "", /^canhot/i.test(a.pe) ? "E" : /^ambi/i.test(a.pe) ? "A" : ""].filter(Boolean).join(" · ");
+  const limite = (v, a, b) => Math.min(b, Math.max(a, v));
+  // Posição de cada vaga: a da formação, a não ser que tenha sido arrastada à mão.
+  const posicoesDaEscalacao = () => posicoesDaFormacao(escal.f).map((p, i) => escal.xy[i] || p);
   function lerEscalacao(equipe) {
     let g = {}; try { g = JSON.parse(equipe.escalacao || "{}") || {}; } catch (e) {}
     escal.f = FORMACOES[g.f] ? g.f : "4-3-3";
@@ -1130,10 +1133,16 @@ const DRAGON = (function () {
     escal.d = (g.d || []).filter((x) => x && atletaDe(x.id)).map((x) => ({ id: x.id, m: String(x.m || "") }));
     escal.tec = String(g.tec || "");
     escal.tf = /^fotoq:/.test(g.tf || "") ? g.tf : ""; escal.tfSrc = null;
+    escal.xy = {}; escal.z = {}; escal.sel = null;
+    for (let i = 0; i < 11; i++) {
+      const p = g.xy && g.xy[i], z = g.z && +g.z[i];
+      if (p && isFinite(+p.x) && isFinite(+p.y)) escal.xy[i] = { x: limite(+p.x, 0.1, 0.9), y: limite(+p.y, 0, 0.84) };
+      if (z && z !== 1) escal.z[i] = limite(z, 0.6, 1.6);
+    }
   }
   // Na escalação vale a foto de recorte quadrado; sem ela, a redonda.
   const fotoEscalHtml = (a) => /^fotoq:/.test(a.imagemQuadrada || "") ? '<span class="avatar quadrada">' + esc(iniciais(a.nome)) + '<img alt="" hidden data-foto="' + esc(a.imagemQuadrada.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(a.equipe)) + '"></span>' : avatar(a, 160);
-  const pacoteEscalacao = () => JSON.stringify({ f: escal.f, t: escal.t, p: escal.p, d: escal.d, tec: escal.tec, tf: escal.tf });
+  const pacoteEscalacao = () => JSON.stringify({ f: escal.f, t: escal.t, p: escal.p, d: escal.d, tec: escal.tec, tf: escal.tf, xy: escal.xy, z: escal.z });
   function abrirEscalacao(equipeId) {
     const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe) return;
     escal.equipe = equipe; escal.lista = atletasDa(equipe); lerEscalacao(equipe);
@@ -1141,14 +1150,14 @@ const DRAGON = (function () {
     if (!c) {
       c = document.createElement("div"); c.className = "camada escalacao"; c.id = "adv-escalacao"; c.setAttribute("role", "dialog"); c.setAttribute("aria-label", "Provável escalação");
       $("#adv-camadas").appendChild(c);
-      c.addEventListener("click", cliqueEscalacao); c.addEventListener("input", digitouEscalacao); c.addEventListener("change", digitouEscalacao);
+      c.addEventListener("click", cliqueEscalacao); c.addEventListener("pointerdown", arrastarEscalacao); c.addEventListener("input", digitouEscalacao); c.addEventListener("change", digitouEscalacao);
     }
     desenharEscalacao(); fecharCamadas(); c.classList.add("aberta");
   }
   function desenharEscalacao() {
-    const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaFormacao(escal.f);
+    const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaEscalacao();
     const vaga = (id, i) => { const a = atletaDe(id);
-      return '<button type="button" class="esc-vaga' + (a ? "" : " vazia") + '" style="left:' + (pos[i].x * 100).toFixed(2) + "%;top:" + (pos[i].y * 100).toFixed(2) + '%" data-vaga="' + i + '">' +
+      return '<button type="button" class="esc-vaga' + (a ? "" : " vazia") + (escal.sel === i ? " sel" : "") + '" style="left:' + (pos[i].x * 100).toFixed(2) + "%;top:" + (pos[i].y * 100).toFixed(2) + "%;--z:" + (escal.z[i] || 1) + '" data-vaga="' + i + '">' +
         (a ? fotoEscalHtml(a) : '<span class="avatar">+</span>') + '<span class="esc-rotulo"><b>' + esc(a ? a.nome : i === 0 ? "Goleiro" : "Escolher") + "</b>" + (a ? "<small>" + esc(linhaEscal(a)) + (midia(a.video) ? " · ▶" : "") + "</small>" : "") + "</span></button>"; };
     const cartao = (id, k) => { const a = atletaDe(id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + "</b><small>" + esc([a.funcao, linhaEscal(a)].filter(Boolean).join(" · ")) + '</small></span><button type="button" class="icone" data-tirar-p="' + k + '" aria-label="Tirar">×</button></div>'; };
     const duvida = (x, k) => { const a = atletaDe(x.id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + '</b><input type="text" data-motivo="' + k + '" value="' + esc(x.m) + '" placeholder="Motivo (lesão, suspensão, dúvida…)" maxlength="60"></span><button type="button" class="icone" data-tirar-d="' + k + '" aria-label="Tirar">×</button></div>'; };
@@ -1159,14 +1168,43 @@ const DRAGON = (function () {
       '<div class="esc-tec-foto"><span class="avatar quadrada">' + (escal.tfSrc ? '<img alt="" src="' + escal.tfSrc + '">' : escal.tf ? '<img alt="" hidden data-foto="' + esc(escal.tf.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(e.elenco)) + '">' : "") + '</span>' +
       '<label class="botao contorno mini" for="adv-esc-tec-arq">' + (escal.tfSrc || escal.tf ? "Trocar foto do técnico" : "Foto do técnico") + '<input type="file" id="adv-esc-tec-arq" accept="image/*" hidden></label>' +
       (escal.tfSrc || escal.tf ? '<button type="button" class="icone" data-tirar-tec aria-label="Tirar a foto do técnico">×</button>' : "") + "</div>" +
-      '<p class="suave esc-dica">Toque numa posição do campo para escolher o atleta.</p>' +
+      '<p class="suave esc-dica">Toque numa posição para escolher o atleta. Arraste para reposicionar.</p>' +
       '<div class="esc-botoes"><button type="button" class="botao" id="adv-esc-pdf">' + IC_PDF + "Baixar PDF</button>" +
       (ehAdmin() ? '<button type="button" class="botao contorno" id="adv-esc-salvar">Salvar escalação</button>' : "") +
       '<button type="button" class="botao contorno" id="adv-esc-limpar">Limpar</button></div><p class="entrada-erro" id="adv-esc-erro" role="alert"></p></aside>' +
-      '<div class="esc-campo-caixa"><div class="esc-campo"><i class="l-meio"></i><i class="l-circulo"></i><i class="l-area a1"></i><i class="l-area a2"></i><i class="l-peq p1"></i><i class="l-peq p2"></i>' + escal.t.map(vaga).join("") + "</div></div>" +
+      '<div class="esc-campo-caixa"><div class="esc-campo"><i class="l-meio"></i><i class="l-circulo"></i><i class="l-area a1"></i><i class="l-area a2"></i><i class="l-peq p1"></i><i class="l-peq p2"></i>' + escal.t.map(vaga).join("") + "</div>" + ajusteHtml() + "</div>" +
       '<aside class="esc-listas"><h3>Possibilidades</h3>' + (escal.p.map(cartao).join("") || '<p class="suave">Nenhuma opção indicada.</p>') + '<button type="button" class="botao contorno mini" data-somar="p">+ Adicionar</button>' +
       "<h3>Dúvidas e ausências</h3>" + (escal.d.map(duvida).join("") || '<p class="suave">Nenhuma dúvida ou ausência registrada.</p>') + '<button type="button" class="botao contorno mini" data-somar="d">+ Adicionar</button></aside></div>';
     pintarFotos();
+  }
+  // Barra abaixo do campo: ajustes do atleta tocado (tamanho da foto, troca, posição).
+  function ajusteHtml() {
+    const i = escal.sel, a = i == null ? null : atletaDe(escal.t[i]), mexido = Object.keys(escal.xy).length || Object.keys(escal.z).length;
+    if (!a) return '<div class="esc-ajuste"><span class="suave">Arraste um atleta para reposicionar. Toque nele para ajustar a foto.</span>' + (mexido ? '<button type="button" class="botao contorno mini" data-restaurar>Restaurar tudo</button>' : "") + "</div>";
+    const z = Math.round((escal.z[i] || 1) * 100);
+    return '<div class="esc-ajuste"><b>' + esc(a.nome) + '</b><label>Tamanho da foto<input type="range" min="60" max="160" step="5" value="' + z + '" data-zoom><output>' + z + '%</output></label>' +
+      '<span class="esc-ajuste-botoes"><button type="button" class="botao contorno mini" data-trocar>Trocar atleta</button>' +
+      (escal.xy[i] || escal.z[i] ? '<button type="button" class="botao contorno mini" data-original>Posição e tamanho originais</button>' : "") +
+      '<button type="button" class="botao contorno mini" data-pronto>Concluir</button></span></div>';
+  }
+  // Arrastar um atleta no campo: a posição nova vale na tela e no PDF.
+  function arrastarEscalacao(ev) {
+    const v = ev.target.closest("[data-vaga]"), campo = v && v.closest(".esc-campo"); if (!v || ev.button > 0) return;
+    const i = +v.dataset.vaga, cx = campo.getBoundingClientRect(), vx = v.getBoundingClientRect();
+    const dx = ev.clientX - (vx.left + vx.width / 2), dy = ev.clientY - vx.top, x0 = ev.clientX, y0 = ev.clientY; let moveu = false, p = null;
+    const mover = (e) => {
+      if (!moveu && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+      if (!moveu) { moveu = true; v.classList.add("arrastando"); try { v.setPointerCapture(ev.pointerId); } catch (x) {} }
+      p = { x: +limite((e.clientX - dx - cx.left) / cx.width, 0.1, 0.9).toFixed(4), y: +limite((e.clientY - dy - cx.top) / cx.height, 0, 0.84).toFixed(4) };
+      v.style.left = (p.x * 100).toFixed(2) + "%"; v.style.top = (p.y * 100).toFixed(2) + "%"; e.preventDefault();
+    };
+    const soltar = () => {
+      v.removeEventListener("pointermove", mover); v.removeEventListener("pointerup", soltar); v.removeEventListener("pointercancel", soltar);
+      if (!moveu) return;
+      escal.arrastou = true; setTimeout(() => { escal.arrastou = false; }, 0);
+      if (p) escal.xy[i] = p; if (escal.t[i]) escal.sel = i; desenharEscalacao();
+    };
+    v.addEventListener("pointermove", mover); v.addEventListener("pointerup", soltar); v.addEventListener("pointercancel", soltar);
   }
   // Janela para escolher o atleta de uma vaga, de "possibilidades" ou de "dúvidas".
   function escolherAtleta(alvo) {
@@ -1185,25 +1223,35 @@ const DRAGON = (function () {
   }
   function aplicarEscolha(id) {
     const al = escal.alvo; if (!al) return;
-    if (al.tipo === "t") escal.t[al.i] = id || null;
+    if (al.tipo === "t") { escal.t[al.i] = id || null; if (!id) { delete escal.z[al.i]; escal.sel = null; } }
     else if (id && al.tipo === "p") escal.p.push(id);
     else if (id && al.tipo === "d") escal.d.push({ id, m: "" });
     desenharEscalacao();
   }
   function cliqueEscalacao(ev) {
     const q = (s) => ev.target.closest(s);
-    if (q("[data-vaga]")) escolherAtleta({ tipo: "t", i: +q("[data-vaga]").dataset.vaga });
+    if (escal.arrastou) { ev.preventDefault(); return; }
+    if (q("[data-vaga]")) { const i = +q("[data-vaga]").dataset.vaga; if (escal.t[i]) { escal.sel = escal.sel === i ? null : i; desenharEscalacao(); } else escolherAtleta({ tipo: "t", i }); }
+    else if (q("[data-trocar]")) { if (escal.sel != null) escolherAtleta({ tipo: "t", i: escal.sel }); }
+    else if (q("[data-original]")) { delete escal.xy[escal.sel]; delete escal.z[escal.sel]; desenharEscalacao(); }
+    else if (q("[data-pronto]")) { escal.sel = null; desenharEscalacao(); }
+    else if (q("[data-restaurar]")) { escal.xy = {}; escal.z = {}; desenharEscalacao(); }
     else if (q("[data-somar]")) escolherAtleta({ tipo: q("[data-somar]").dataset.somar });
     else if (q("[data-tirar-p]")) { escal.p.splice(+q("[data-tirar-p]").dataset.tirarP, 1); desenharEscalacao(); }
     else if (q("[data-tirar-d]")) { escal.d.splice(+q("[data-tirar-d]").dataset.tirarD, 1); desenharEscalacao(); }
     else if (q("[data-tirar-tec]")) { escal.tfSrc = null; escal.tf = ""; desenharEscalacao(); }
-    else if (q("#adv-esc-limpar")) { escal.t = Array(11).fill(null); escal.p = []; escal.d = []; desenharEscalacao(); }
+    else if (q("#adv-esc-limpar")) { escal.t = Array(11).fill(null); escal.p = []; escal.d = []; escal.xy = {}; escal.z = {}; escal.sel = null; desenharEscalacao(); }
     else if (q("#adv-esc-salvar")) salvarEscalacao();
     else if (q("#adv-esc-pdf")) baixarPdfEscalacao();
   }
   function digitouEscalacao(ev) {
     const el = ev.target;
-    if (el.id === "adv-esc-formacao" && ev.type === "change") { escal.f = el.value; desenharEscalacao(); }
+    if (el.id === "adv-esc-formacao" && ev.type === "change") { escal.f = el.value; escal.xy = {}; escal.sel = null; desenharEscalacao(); } // formação nova: voltam as posições dela
+    else if (el.dataset.zoom != null && escal.sel != null) {
+      const z = limite(+el.value / 100, 0.6, 1.6), v = $('#adv-escalacao [data-vaga="' + escal.sel + '"]');
+      if (z === 1) delete escal.z[escal.sel]; else escal.z[escal.sel] = z;
+      if (v) v.style.setProperty("--z", z); if (el.nextElementSibling) el.nextElementSibling.textContent = Math.round(z * 100) + "%";
+    }
     else if (el.id === "adv-esc-tecnico") escal.tec = el.value.trim();
     else if (el.id === "adv-esc-tec-arq" && ev.type === "change") {
       const arq = el.files[0]; el.value = ""; if (!arq) return;
@@ -1321,19 +1369,19 @@ const DRAGON = (function () {
       doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.3);
       doc.rect(fx + 14, fy + 14, fw - 28, fh - 28, "S"); doc.line(fx + 14, fy + fh / 2, fx + fw - 14, fy + fh / 2); doc.circle(fx + fw / 2, fy + fh / 2, 46, "S");
       [[fy + 14, 1], [fy + fh - 14, -1]].forEach(([y, s]) => { doc.rect(fx + fw / 2 - 138, Math.min(y, y + s * 84), 276, 84, "S"); doc.rect(fx + fw / 2 - 66, Math.min(y, y + s * 30), 132, 30, "S"); });
-      const pos = posicoesDaFormacao(escal.f), Q = 0.175 * fw, R = 0.072 * fw, LW = 0.235 * fw, LH = 31; // foto quadrada: 17,5% da largura do campo, como na referência
+      const pos = posicoesDaEscalacao(), Q0 = 0.175 * fw, R0 = 0.072 * fw, LW = 0.235 * fw, LH = 31; // foto quadrada: 17,5% da largura do campo, como na referência
       escal.t.forEach((id, i) => {
-        const x = fx + pos[i].x * fw, y = fy + 10 + pos[i].y * (fh - 20), a = atletaDe(id);
-        if (!a) { doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.2); doc.circle(x, y + Q - R - 2, R - 2, "S"); return; }
-        const base = y + Q; // a etiqueta fica sempre na mesma altura; a foto termina atrás dela
-        if (fotos[id] && fotos[id].quadrada) doc.addImage(fotos[id].src, "PNG", x - Q / 2, y, Q, Q);
+        const x = fx + pos[i].x * fw, y = fy + 10 + pos[i].y * (fh - 20), a = atletaDe(id), z = escal.z[i] || 1, Q = Q0 * z, R = R0 * z;
+        if (!a) { doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.2); doc.circle(x, y + Q0 - R0 - 2, R0 - 2, "S"); return; }
+        const base = y + Q0; // a etiqueta fica sempre na mesma altura; a foto termina atrás dela
+        if (fotos[id] && fotos[id].quadrada) doc.addImage(fotos[id].src, "PNG", x - Q / 2, base - Q, Q, Q);
         else if (fotos[id]) doc.addImage(fotos[id].src, "PNG", x - R, base - 2 * R - 2, R * 2, R * 2);
         else iniciaisPdf(a, x, base - R - 2, R);
         doc.setFillColor(...cor("#141414")); doc.roundedRect(x - LW / 2, base - 6, LW, LH, 4, 4, "F");
         caber(a.nome.toUpperCase(), x, base + 8.500, LW - 10, { fonte: "Saira", tam: 13.5, cor: "#ffffff", alinhar: "center" });
         texto(linhaEscal(a), x, base + 19.500, { tam: 7.5, cor: "#c4c4c4", alinhar: "center" });
         const url = video(a);
-        if (url) { marcaVideo(x + LW / 2 - 9, base - 6); doc.link(x - LW / 2, y, LW, Q + LH - 6, { url }); }
+        if (url) { marcaVideo(x + LW / 2 - 9, base - 6); doc.link(x - LW / 2, base - Q, LW, Q + LH - 6, { url }); }
       });
 
       /* coluna da direita: possibilidades, dúvidas e ausências */
