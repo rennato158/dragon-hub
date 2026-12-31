@@ -2000,7 +2000,7 @@ const DRAGON = (function () {
       const texto = (t, x, y, o) => { fonte(o); doc.text(t, x, y, { align: o.alinhar || "left", charSpace: o.espaco || 0 }); };
       const bloco = (t, x, y, larg, o, max) => { fonte(o); const ls = doc.splitTextToSize(String(t), larg).slice(0, max || 3); doc.text(ls, x, y, { lineHeightFactor: o.entre || 1.15 }); return y + ls.length * o.tam * (o.entre || 1.15); };
       for (let k = 0; k < bp.lances.length; k++) {
-        const l = bp.lances[k], t = bpTitulo(l), n = bpContagem(l);
+        const l = bp.lances[k], t = bpTitulo(l);
         if (k) doc.addPage([W, H], "landscape");
         doc.addImage(rec.fundo, "JPEG", 0, 0, W, H);
         texto("BOLAS PARADAS", 41, 54, { tam: 36, negrito: true });
@@ -2010,20 +2010,17 @@ const DRAGON = (function () {
         if (t.t) y = bloco(t.t.toUpperCase(), 41, y, 330, { tam: 15, negrito: true, entre: 1.25 }, 3);
         if (t.s) y = bloco(t.s, 41, y, 330, { tam: 10.5, cor: "#6b6b6b", entre: 1.3 }, 2);
         y += 12;
-        const leg = [["z", "#141414", "#141414"], ["i", "#ffffff", "#141414"], ["r", "#8a8a8a", "#8a8a8a"], ["c", "#ffffff", "#8a8a8a"], ["b", "#3a3a3a", "#9a9a9a"]].filter((x) => n[x[0]]).map((x) => [BP_F[x[0]][0] + (x[0] === "b" && n.dt ? " (" + n.dt + (n.dt > 1 ? " deitados)" : " deitado)") : ""), x[1], x[2], n[x[0]]]);
-        if (l.adv.length && !l.so) { const ca = (l.cam && l.cam.a && l.cam.a.c1) || "#c8281a"; leg.push(["Adversário", ca, ca === "#ffffff" ? "#141414" : ca, l.adv.length]); }
-        leg.forEach(([nome, f, c, q]) => { doc.setFillColor(...cor(f)); doc.setDrawColor(...cor(c)); doc.setLineWidth(1.6); doc.circle(49, y - 4, 7, "FD"); texto(nome, 66, y, { tam: 12 }); texto(String(q), 371, y, { fonte: "Saira", tam: 15, alinhar: "right" }); y += 20; });
         const an = bpLinhas(l);
         if (an.length) { // análise escrita: rótulo em negrito e o texto; encolhe a letra se não couber
           y += 4; const topoAn = y, fim = 658;
           for (const tam of [13, 12, 11, 10, 9, 8]) { // começa com letra maior e encolhe até caber
             const blocos = an.map(([nome, txt]) => { fonte({ tam }); return [nome.toUpperCase(), doc.splitTextToSize(txt.replace(/\s+/g, " ").trim(), 302)]; });
-            const alt = blocos.reduce((v, x) => v + 11 + x[1].length * tam * 1.3 + 5, 20);
+            const g = tam + 1, alt = blocos.reduce((v, x) => v + g - 1 + x[1].length * tam * 1.3 + 5, 20);
             if (topoAn + alt > fim && tam > 8) continue;
             doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, topoAn, 330, Math.min(alt, fim - topoAn), 10, 10, "F"); y = topoAn + 19;
             for (const [nome, ls] of blocos) {
-              const cabem = Math.floor((fim - 4 - y - 11) / (tam * 1.3)); if (cabem < 1) break;
-              texto(nome, 55, y, { tam: 8.5, negrito: true, cor: "#c8281a", espaco: 1.6 }); fonte({ tam, cor: "#141414" }); const usar = ls.slice(0, cabem); doc.text(usar, 55, y + 12, { lineHeightFactor: 1.3 }); y += 11 + usar.length * tam * 1.3 + 5;
+              const cabem = Math.floor((fim - 4 - y - g) / (tam * 1.3)); if (cabem < 1) break;
+              texto(nome, 55, y, { tam: 8.5, negrito: true, cor: "#c8281a", espaco: 1.6 }); fonte({ tam, cor: "#141414" }); const usar = ls.slice(0, cabem); doc.text(usar, 55, y + g, { lineHeightFactor: 1.3 }); y += g - 1 + usar.length * tam * 1.3 + 5;
             }
             y = Math.min(topoAn + alt, fim) + 12; break;
           }
