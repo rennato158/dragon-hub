@@ -1104,18 +1104,22 @@ const DRAGON = (function () {
   // Posições no campo (x e y de 0 a 1): goleiro em cima, ataque embaixo, como no relatório.
   function posicoesDaFormacao(f) {
     const linhas = [1].concat(FORMACOES[f] || FORMACOES["4-3-3"]), n = linhas.length, out = [];
+    const XS = { 4: [0.14, 0.36, 0.64, 0.86], 5: [0.12, 0.31, 0.5, 0.69, 0.88] }; // linhas cheias: pontas abertas, como na referência
     linhas.forEach((q, i) => {
-      const y = 0.015 + i * (0.80 / (n - 1)), passo = Math.min(0.26, 0.86 / q);
+      const y = 0.005 + i * (0.795 / (n - 1));
       for (let k = 0; k < q; k++) {
-        const ponta = q >= 4 && (k === 0 || k === q - 1);
-        out.push({ x: 0.5 + (k - (q - 1) / 2) * passo, y: y + (q === 5 ? (k % 2 === 0 ? 0.05 : -0.045) : ponta ? 0.045 : 0) });
+        const ponta = k === 0 || k === q - 1, ultima = i === n - 1;
+        const x = XS[q] ? XS[q][k] : 0.5 + (k - (q - 1) / 2) * 0.27;
+        // as etiquetas vizinhas não podem se encostar: as pontas (linha de 4) e os alternados (linha de 5) descem um pouco
+        const desce = q === 4 ? (ponta && !ultima ? 0.1 : 0) : q === 5 ? (k % 2 === 0 ? (ultima ? 0 : 0.05) : -0.05) : 0;
+        out.push({ x, y: Math.max(0.005, y + desce) });
       }
     });
     return out;
   }
   const IC_CAMPO = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="2.500"/></svg>';
   const IC_PDF = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-  const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", alvo: null };
+  const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", tf: "", tfSrc: null, alvo: null }; // tf: foto do técnico guardada ("fotoq:chave"); tfSrc: foto nova ainda não salva
   const atletaDe = (id) => escal.lista.find((a) => a.id === id) || null;
   const linhaEscal = (a) => [a.estatura ? a.estatura.replace(" m", "") : "", a.idade ? a.idade + " anos" : "", /^canhot/i.test(a.pe) ? "E" : /^ambi/i.test(a.pe) ? "A" : ""].filter(Boolean).join(" · ");
   function lerEscalacao(equipe) {
@@ -1125,10 +1129,11 @@ const DRAGON = (function () {
     escal.p = (g.p || []).filter(atletaDe);
     escal.d = (g.d || []).filter((x) => x && atletaDe(x.id)).map((x) => ({ id: x.id, m: String(x.m || "") }));
     escal.tec = String(g.tec || "");
+    escal.tf = /^fotoq:/.test(g.tf || "") ? g.tf : ""; escal.tfSrc = null;
   }
   // Na escalação vale a foto de recorte quadrado; sem ela, a redonda.
   const fotoEscalHtml = (a) => /^fotoq:/.test(a.imagemQuadrada || "") ? '<span class="avatar quadrada">' + esc(iniciais(a.nome)) + '<img alt="" hidden data-foto="' + esc(a.imagemQuadrada.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(a.equipe)) + '"></span>' : avatar(a, 160);
-  const pacoteEscalacao = () => JSON.stringify({ f: escal.f, t: escal.t, p: escal.p, d: escal.d, tec: escal.tec });
+  const pacoteEscalacao = () => JSON.stringify({ f: escal.f, t: escal.t, p: escal.p, d: escal.d, tec: escal.tec, tf: escal.tf });
   function abrirEscalacao(equipeId) {
     const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe) return;
     escal.equipe = equipe; escal.lista = atletasDa(equipe); lerEscalacao(equipe);
@@ -1151,6 +1156,9 @@ const DRAGON = (function () {
       '<div class="esc-corpo"><aside class="esc-lado"><span class="escudo">' + arte(e.imagem, e.nome, 300) + '</span><h2 class="titulo">' + esc(e.nome) + '</h2><p class="suave">' + esc(e.competicao) + "</p>" +
       '<label>Formação<select id="adv-esc-formacao">' + Object.keys(FORMACOES).map((f) => "<option" + (f === escal.f ? " selected" : "") + ">" + f + "</option>").join("") + "</select></label>" +
       '<label>Técnico<input type="text" id="adv-esc-tecnico" value="' + esc(escal.tec) + '" placeholder="Nome do técnico" maxlength="40"></label>' +
+      '<div class="esc-tec-foto"><span class="avatar quadrada">' + (escal.tfSrc ? '<img alt="" src="' + escal.tfSrc + '">' : escal.tf ? '<img alt="" hidden data-foto="' + esc(escal.tf.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(e.elenco)) + '">' : "") + '</span>' +
+      '<label class="botao contorno mini" for="adv-esc-tec-arq">' + (escal.tfSrc || escal.tf ? "Trocar foto do técnico" : "Foto do técnico") + '<input type="file" id="adv-esc-tec-arq" accept="image/*" hidden></label>' +
+      (escal.tfSrc || escal.tf ? '<button type="button" class="icone" data-tirar-tec aria-label="Tirar a foto do técnico">×</button>' : "") + "</div>" +
       '<p class="suave esc-dica">Toque numa posição do campo para escolher o atleta.</p>' +
       '<div class="esc-botoes"><button type="button" class="botao" id="adv-esc-pdf">' + IC_PDF + "Baixar PDF</button>" +
       (ehAdmin() ? '<button type="button" class="botao contorno" id="adv-esc-salvar">Salvar escalação</button>' : "") +
@@ -1188,6 +1196,7 @@ const DRAGON = (function () {
     else if (q("[data-somar]")) escolherAtleta({ tipo: q("[data-somar]").dataset.somar });
     else if (q("[data-tirar-p]")) { escal.p.splice(+q("[data-tirar-p]").dataset.tirarP, 1); desenharEscalacao(); }
     else if (q("[data-tirar-d]")) { escal.d.splice(+q("[data-tirar-d]").dataset.tirarD, 1); desenharEscalacao(); }
+    else if (q("[data-tirar-tec]")) { escal.tfSrc = null; escal.tf = ""; desenharEscalacao(); }
     else if (q("#adv-esc-limpar")) { escal.t = Array(11).fill(null); escal.p = []; escal.d = []; desenharEscalacao(); }
     else if (q("#adv-esc-salvar")) salvarEscalacao();
     else if (q("#adv-esc-pdf")) baixarPdfEscalacao();
@@ -1196,16 +1205,30 @@ const DRAGON = (function () {
     const el = ev.target;
     if (el.id === "adv-esc-formacao" && ev.type === "change") { escal.f = el.value; desenharEscalacao(); }
     else if (el.id === "adv-esc-tecnico") escal.tec = el.value.trim();
+    else if (el.id === "adv-esc-tec-arq" && ev.type === "change") {
+      const arq = el.files[0]; el.value = ""; if (!arq) return;
+      lerArquivo(arq).then(imagemPdf).then((im) => { if (!im) throw new Error("imagem inválida"); escal.tfSrc = recortarFoto(im, 400, 0.86, true); desenharEscalacao(); })
+        .catch(() => { $("#adv-esc-erro").textContent = "Não foi possível ler a foto do técnico."; });
+    }
     else if (el.dataset.motivo != null && escal.d[+el.dataset.motivo]) escal.d[+el.dataset.motivo].m = el.value.trim();
   }
   async function salvarEscalacao() {
     const b = $("#adv-esc-salvar"), erro = $("#adv-esc-erro"), e = escal.equipe; if (!b || !ehAdmin()) return;
     erro.textContent = ""; b.disabled = true; b.textContent = "Salvando…";
     try {
+      let antes = ""; try { antes = (JSON.parse(e.escalacao || "{}") || {}).tf || ""; } catch (x) {}
+      if (escal.tfSrc || (antes && !escal.tf)) {
+        const doc = "fotosq-" + DRAGON.slug(e.elenco), k = "tecnico-" + DRAGON.slug(e.id);
+        let pacote; try { pacote = await DRAGON.lerDoc(doc, true); } catch (x) { pacote = {}; }
+        pacote.fotos = pacote.fotos || {};
+        if (/^fotoq:/.test(antes)) delete pacote.fotos[antes.slice(6)];
+        if (escal.tfSrc) { pacote.fotos[k] = escal.tfSrc; if (JSON.stringify(pacote).length > LIMITE_DOC) throw new Error("as fotos desta equipe passam do limite de 1 MB."); escal.tf = "fotoq:" + k; }
+        await DRAGON.gravarDoc(doc, pacote); delete fotosPorElenco[doc]; escal.tfSrc = null;
+      }
       const txt = pacoteEscalacao();
       await mudarBase((p) => { const l = aba(p, "EQUIPES").find((x) => DRAGON.chave(compDaEquipe(x)) === DRAGON.chave(e.competicao) && DRAGON.chave(nomeTime(x)) === DRAGON.chave(e.nome)); if (l) l["Escalação"] = txt; });
       escal.equipe = dados.equipes.find((x) => x.id === e.id) || e;
-      aviso("Escalação salva.");
+      desenharEscalacao(); aviso("Escalação salva.");
     } catch (x) { erro.textContent = x.message === "Failed to fetch" ? "Sem internet. A escalação não foi salva." : "Não foi possível salvar: " + x.message; }
     b.disabled = false; b.textContent = "Salvar escalação";
   }
@@ -1257,6 +1280,9 @@ const DRAGON = (function () {
       const ids = [...new Set(escal.t.filter(Boolean).concat(escal.p, escal.d.map((x) => x.id)))];
       const fotos = {}; await Promise.all(ids.map(async (id) => { fotos[id] = await fotoDoAtleta(atletaDe(id), 220); }));
       const escudo = await escudoDaEquipe(e, 420);
+      let fotoTec = null;
+      if (escal.tfSrc) fotoTec = await quadro(escal.tfSrc, 300, "quadrado");
+      else if (escal.tf) { const f = await docDeFotos("fotosq-" + DRAGON.slug(e.elenco)); fotoTec = await quadro(f[escal.tf.slice(6)], 300, "quadrado"); }
       const W = 1280, H = 723, doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "pt", format: [W, H], compress: true });
       doc.addFileToVFS("Saira800.ttf", rec.fonte); doc.addFont("Saira800.ttf", "Saira", "normal");
       const cor = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -1277,29 +1303,37 @@ const DRAGON = (function () {
       if (escudo) doc.addImage(escudo, "PNG", cx - 80, 150, 160, 160);
       caber(e.nome.toUpperCase(), cx, 356, 250, { fonte: "Saira", tam: 40, alinhar: "center" });
       texto(escal.f.split("-").join(" - "), cx, 384, { tam: 18, cor: "#6b6b6b", alinhar: "center" });
-      if (escal.tec) {
+      if (fotoTec) {
+        doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, 566, 262, 94, 10, 10, "F");
+        doc.setFillColor(...cor("#e1e1e6")); doc.roundedRect(51, 576, 74, 74, 8, 8, "F"); doc.addImage(fotoTec, "PNG", 51, 576, 74, 74);
+        texto("TÉCNICO", 138, 606, { tam: 9.5, cor: "#6b6b6b", espaco: 2.2 });
+        caber((escal.tec || "").toUpperCase(), 138, 634, 154, { fonte: "Saira", tam: 24 });
+      } else if (escal.tec) {
         doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, 590, 262, 70, 10, 10, "F");
         texto("TÉCNICO", 60, 617, { tam: 9.5, cor: "#6b6b6b", espaco: 2.2 });
         caber(escal.tec.toUpperCase(), 60, 645, 226, { fonte: "Saira", tam: 24 });
       }
 
       /* campo */
-      const fx = 348, fy = 112, fw = 520, fh = 556;
+      const fx = 383, fy = 112, fw = 450, fh = 556; // mesma proporção do campo da referência
       doc.setFillColor(...cor("#e9e9ec")); doc.roundedRect(fx, fy, fw, fh, 14, 14, "F"); // campo monocromático (cinza)
       doc.setFillColor(...cor("#f2f2f4")); for (let i = 0; i < 8; i += 2) doc.rect(fx + 14, fy + 14 + i * (fh - 28) / 8, fw - 28, (fh - 28) / 8, "F");
       doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.3);
       doc.rect(fx + 14, fy + 14, fw - 28, fh - 28, "S"); doc.line(fx + 14, fy + fh / 2, fx + fw - 14, fy + fh / 2); doc.circle(fx + fw / 2, fy + fh / 2, 46, "S");
       [[fy + 14, 1], [fy + fh - 14, -1]].forEach(([y, s]) => { doc.rect(fx + fw / 2 - 138, Math.min(y, y + s * 84), 276, 84, "S"); doc.rect(fx + fw / 2 - 66, Math.min(y, y + s * 30), 132, 30, "S"); });
-      const pos = posicoesDaFormacao(escal.f), R = 26, LW = 106, LH = 31;
+      const pos = posicoesDaFormacao(escal.f), Q = 0.175 * fw, R = 0.072 * fw, LW = 0.235 * fw, LH = 31; // foto quadrada: 17,5% da largura do campo, como na referência
       escal.t.forEach((id, i) => {
         const x = fx + pos[i].x * fw, y = fy + 10 + pos[i].y * (fh - 20), a = atletaDe(id);
-        if (!a) { doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.2); doc.circle(x, y + R, R - 2, "S"); return; }
-        if (fotos[id]) { const q = fotos[id].quadrada ? 5 : 0; doc.addImage(fotos[id].src, "PNG", x - R - q, y - q * 1.6, (R + q) * 2, (R + q) * 2); } else iniciaisPdf(a, x, y + R, R);
-        doc.setFillColor(...cor("#141414")); doc.roundedRect(x - LW / 2, y + R * 2 - 6, LW, LH, 4, 4, "F");
-        caber(a.nome.toUpperCase(), x, y + R * 2 + 8.500, LW - 10, { fonte: "Saira", tam: 13.5, cor: "#ffffff", alinhar: "center" });
-        texto(linhaEscal(a), x, y + R * 2 + 19.500, { tam: 7.5, cor: "#c4c4c4", alinhar: "center" });
+        if (!a) { doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.2); doc.circle(x, y + Q - R - 2, R - 2, "S"); return; }
+        const base = y + Q; // a etiqueta fica sempre na mesma altura; a foto termina atrás dela
+        if (fotos[id] && fotos[id].quadrada) doc.addImage(fotos[id].src, "PNG", x - Q / 2, y, Q, Q);
+        else if (fotos[id]) doc.addImage(fotos[id].src, "PNG", x - R, base - 2 * R - 2, R * 2, R * 2);
+        else iniciaisPdf(a, x, base - R - 2, R);
+        doc.setFillColor(...cor("#141414")); doc.roundedRect(x - LW / 2, base - 6, LW, LH, 4, 4, "F");
+        caber(a.nome.toUpperCase(), x, base + 8.500, LW - 10, { fonte: "Saira", tam: 13.5, cor: "#ffffff", alinhar: "center" });
+        texto(linhaEscal(a), x, base + 19.500, { tam: 7.5, cor: "#c4c4c4", alinhar: "center" });
         const url = video(a);
-        if (url) { marcaVideo(x + R - 5, y + R * 2 - 12); doc.link(x - LW / 2, y, LW, R * 2 + LH - 6, { url }); }
+        if (url) { marcaVideo(x + LW / 2 - 9, base - 6); doc.link(x - LW / 2, y, LW, Q + LH - 6, { url }); }
       });
 
       /* coluna da direita: possibilidades, dúvidas e ausências */
