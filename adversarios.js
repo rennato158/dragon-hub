@@ -582,7 +582,7 @@ const DRAGON = (function () {
       else if (tipo === "funcao") entrada = '<select id="' + id + '" data-campo="' + esc(nome) + '"><option value="">—</option>' + opcoes(DRAGON.FUNCOES, v === "Sem função" ? "" : v) + "</select>";
       else if (tipo === "pe") entrada = '<select id="' + id + '" data-campo="' + esc(nome) + '"><option value="">—</option>' + opcoes(["Destro", "Canhoto", "Ambidestro"], v) + "</select>";
       else if (tipo === "caract") entrada = campoCaracteristicasHtml(id, nome, v, atual["Função"] || a.funcao);
-      else if (tipo === "foto") entrada = campoImagemHtml({ id, nome, valor: v, doc: "fotos-" + DRAGON.slug(a.equipe), prefixo: "foto:", sigla: iniciais(a.nome || "?") });
+      else if (tipo === "foto") entrada = campoImagemHtml({ id, nome, valor: v, doc: "fotos-" + DRAGON.slug(a.equipe), prefixo: "foto:", sigla: iniciais(a.nome || "?"), quadrada: atual["Imagem quadrada"] || "" });
       else entrada = '<input type="text" id="' + id + '" data-campo="' + esc(nome) + '" value="' + esc(v) + '" autocomplete="off">';
       return '<div class="' + (classe || "") + '"><label for="' + id + '">' + esc(rotulo) + "</label>" + entrada + "</div>";
     };
@@ -599,19 +599,21 @@ const DRAGON = (function () {
     if (alvo) { alvo.focus(); alvo.scrollIntoView({ block: "center" }); }
   }
   /* ---------- foto do atleta no editor: link, colar, arquivo ---------- */
-  const fotoEditor = { dados: "", removida: false, fonte: null, z: 1, x: 0, y: 0, modo: "foto" };
+  const fotoEditor = { dados: "", removida: false, fonte: null, z: 1, x: 0, y: 0, modo: "foto", lado: "r", g: {} }; // lado: recorte na tela ("r" redondo, "q" quadrado); g: o recorte guardado de cada lado
+  const guardarLado = () => { fotoEditor.g[fotoEditor.lado] = { fonte: fotoEditor.fonte, z: fotoEditor.z, x: fotoEditor.x, y: fotoEditor.y, dados: fotoEditor.dados }; };
+  function trocarLado(l) { guardarLado(); fotoEditor.lado = l; Object.assign(fotoEditor, fotoEditor.g[l] || { fonte: null, z: 1, x: 0, y: 0, dados: "" }); }
   // Campo de imagem do editor: link, colar, arquivo, Google, corte. prefixo "foto:" (atleta) ou "escudo:" (equipe/competição).
-  function campoImagemHtml({ id, nome, valor, doc, prefixo, sigla }) {
+  function campoImagemHtml({ id, nome, valor, doc, prefixo, sigla, quadrada }) {
     const guardada = valor && valor.startsWith(prefixo) ? valor : "";
     const previa = guardada ? '<img alt="" hidden data-foto="' + esc(guardada.slice(prefixo.length)) + '" data-doc="' + esc(doc) + '">' : (imagem(valor, 200) ? '<img alt="" src="' + esc(imagem(valor, 200)) + '">' : "");
     return '<div class="foto-editor' + (prefixo === "escudo:" ? " escudo" : "") + '"><div class="foto-previa" id="adv-foto-previa">' + previa + "<span>" + esc(sigla) + "</span></div>" +
-      '<div class="foto-campos"><input type="text" id="' + id + '" data-campo="' + esc(nome) + '" data-imagem="1" data-prefixo="' + prefixo + '" data-doc="' + esc(doc) + '" data-original="' + esc(valor || "") + '" data-guardada="' + esc(guardada) + '" value="' + esc(guardada ? "" : valor || "") + '" placeholder="' + (guardada ? "Imagem guardada. Cole um link ou uma imagem para trocar" : "Cole o link ou a imagem aqui") + '" autocomplete="off">' +
+      '<div class="foto-campos"><input type="text" id="' + id + '" data-campo="' + esc(nome) + '" data-imagem="1" data-prefixo="' + prefixo + '" data-doc="' + esc(doc) + '" data-original="' + esc(valor || "") + '" data-guardada="' + esc(guardada) + '" data-quadrada="' + esc(quadrada || "") + '" value="' + esc(guardada ? "" : valor || "") + '" placeholder="' + (guardada ? "Imagem guardada. Cole um link ou uma imagem para trocar" : "Cole o link ou a imagem aqui") + '" autocomplete="off">' +
       '<div class="foto-botoes"><a class="botao contorno mini" target="_blank" rel="noopener" href="https://www.google.com/imghp">' + IC_BUSCA_G + "Buscar no Google</a>" +
       '<button type="button" class="botao contorno mini" id="adv-foto-colar">' + IC_COLAR + "Colar imagem</button>" +
       '<button type="button" class="botao contorno mini" id="adv-foto-arquivo-botao">' + IC_ARQUIVO + 'Arquivo</button><input type="file" accept="image/*" id="adv-foto-arquivo" hidden>' +
       '<button type="button" class="botao contorno mini" id="adv-foto-ajustar">' + IC_CORTE + "Ajustar corte</button>" +
       '<button type="button" class="botao contorno mini" id="adv-foto-remover">Remover</button></div><small id="adv-foto-aviso"></small>' +
-      '<div class="foto-corte" id="adv-foto-corte" hidden><canvas id="adv-foto-corte-tela" width="480" height="480" aria-label="Arraste para posicionar a imagem"></canvas>' +
+      '<div class="foto-corte" id="adv-foto-corte" hidden>' + (prefixo === "foto:" ? '<div class="foto-corte-abas"><button type="button" data-lado="r" class="ativa"><b>Redondo</b><small>lista e ficha</small></button><button type="button" data-lado="q"><b>Quadrado</b><small>escalação</small></button></div>' : "") + '<canvas id="adv-foto-corte-tela" width="480" height="480" aria-label="Arraste para posicionar a imagem"></canvas>' +
       '<div class="foto-corte-controles"><span>Zoom</span><input type="range" id="adv-foto-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom da imagem"><button type="button" class="botao mini" id="adv-foto-corte-ok">Concluir corte</button></div></div></div></div>';
   }
   // Posição inicial: foto de atleta cobre o quadro (rosto no topo); escudo cabe inteiro no quadro.
@@ -637,14 +639,14 @@ const DRAGON = (function () {
     const dw = w * k, dh = h * k;
     const prender = (p, d) => (d <= lado ? (lado - d) / 2 / lado : Math.min(0, Math.max((lado - d) / lado, p)));
     fotoEditor.x = prender(fotoEditor.x, dw); fotoEditor.y = prender(fotoEditor.y, dh);
-    if (fotoEditor.modo === "escudo") ctx.clearRect(0, 0, lado, lado); // escudo com fundo transparente
+    if (fotoEditor.modo === "escudo" || fotoEditor.lado === "q") ctx.clearRect(0, 0, lado, lado); // escudo e recorte quadrado: fundo transparente
     else { ctx.fillStyle = "#262626"; ctx.fillRect(0, 0, lado, lado); }
     ctx.drawImage(img, fotoEditor.x * lado, fotoEditor.y * lado, dw, dh);
   }
   function fotoFinal() {
-    const escudo = fotoEditor.modo === "escudo", c = document.createElement("canvas"); c.width = c.height = escudo ? 320 : 480;
+    const escudo = fotoEditor.modo === "escudo", quad = !escudo && fotoEditor.lado === "q", c = document.createElement("canvas"); c.width = c.height = escudo ? 320 : quad ? 400 : 480;
     desenharCorte(c);
-    if (!escudo) return c.toDataURL("image/jpeg", 0.86); // falha se o site da imagem não permitir cópia
+    if (!escudo && !quad) return c.toDataURL("image/jpeg", 0.86); // falha se o site da imagem não permitir cópia
     const webp = c.toDataURL("image/webp", 0.9);
     return /^data:image\/webp/.test(webp) ? webp : c.toDataURL("image/png");
   }
@@ -654,19 +656,27 @@ const DRAGON = (function () {
   }
   function ligarFoto(caixa, buscar) {
     const campo = caixa.querySelector("[data-imagem]"); if (!campo) return;
-    Object.assign(fotoEditor, { dados: "", removida: false, fonte: null, z: 1, x: 0, y: 0, modo: campo.dataset.prefixo === "escudo:" ? "escudo" : "foto" });
+    Object.assign(fotoEditor, { dados: "", removida: false, fonte: null, z: 1, x: 0, y: 0, lado: "r", g: {}, modo: campo.dataset.prefixo === "escudo:" ? "escudo" : "foto" });
     const previa = $("#adv-foto-previa"), aviso = $("#adv-foto-aviso"), corte = $("#adv-foto-corte"), tela2 = $("#adv-foto-corte-tela"), zoom = $("#adv-foto-zoom");
     const mostrar = (src, msg) => { previa.querySelectorAll("img").forEach((i) => i.remove()); if (src) previa.insertAdjacentHTML("afterbegin", '<img alt="" src="' + esc(src) + '">'); aviso.textContent = msg || ""; };
-    const atualizar = () => { desenharCorte(tela2); try { fotoEditor.dados = fotoFinal(); mostrar(fotoEditor.dados, "Arraste a imagem e use o zoom para acertar o corte."); } catch (e) { fotoEditor.dados = ""; aviso.textContent = "O site dessa imagem não permite recortar. Copie a imagem e use Colar imagem."; } };
-    const abrirCorte = () => { zoom.value = fotoEditor.z; corte.hidden = false; atualizar(); };
-    const usarImagem = async (fonte, centralizar) => {
+    const atualizar = () => { desenharCorte(tela2); try { fotoEditor.dados = fotoFinal(); if (fotoEditor.lado === "q") aviso.textContent = "Recorte quadrado (escalação): arraste a imagem e use o zoom."; else mostrar(fotoEditor.dados, "Arraste a imagem e use o zoom para acertar o corte."); } catch (e) { fotoEditor.dados = ""; aviso.textContent = "O site dessa imagem não permite recortar. Copie a imagem e use Colar imagem."; } };
+    const marcarLado = () => { corte.querySelectorAll("[data-lado]").forEach((b) => b.classList.toggle("ativa", b.dataset.lado === fotoEditor.lado)); tela2.classList.toggle("redondo", fotoEditor.modo === "foto" && fotoEditor.lado === "r"); tela2.classList.toggle("quadrado", fotoEditor.lado === "q"); };
+    const abrirCorte = () => { marcarLado(); zoom.value = fotoEditor.z; corte.hidden = false; atualizar(); };
+    // soEste: a imagem vale só para o recorte na tela (ao reajustar uma foto já guardada); sem ele, a imagem nova entra nos dois recortes
+    const usarImagem = async (fonte, centralizar, soEste) => {
       aviso.textContent = "Preparando a imagem…";
       try {
         fotoEditor.fonte = await carregarImagem(fonte); fotoEditor.removida = false;
         posicaoInicial(centralizar);
-        zoom.min = Math.min(1, fotoEditor.z).toFixed(2);
+        if (fotoEditor.modo === "foto" && !soEste) { // imagem nova: prepara os dois recortes, cada um com sua posição e zoom
+          const img = fotoEditor.fonte, de = fotoEditor.lado;
+          ["r", "q"].forEach((l) => { fotoEditor.lado = l; fotoEditor.fonte = img; posicaoInicial(centralizar); try { fotoEditor.dados = fotoFinal(); } catch (e) { fotoEditor.dados = ""; } guardarLado(); });
+          fotoEditor.lado = de; Object.assign(fotoEditor, fotoEditor.g[de]);
+        }
+        zoom.min = fotoEditor.modo === "foto" ? "0.5" : Math.min(1, fotoEditor.z).toFixed(2);
         if (typeof fonte !== "string" || /^data:/.test(fonte)) campo.value = "";
         abrirCorte();
+        if (soEste) fotoEditor.dados = "";
       } catch (e) { aviso.textContent = typeof fonte === "string" ? "Não foi possível abrir esse link para recorte. Copie a imagem e use Colar imagem." : "Não foi possível ler essa imagem."; }
     };
     campo.addEventListener("paste", (ev) => {
@@ -674,7 +684,7 @@ const DRAGON = (function () {
       if (item) { ev.preventDefault(); usarImagem(item.getAsFile()); }
     });
     campo.addEventListener("input", () => {
-      fotoEditor.dados = ""; fotoEditor.fonte = null; corte.hidden = true;
+      fotoEditor.dados = ""; fotoEditor.fonte = null; fotoEditor.g = {}; corte.hidden = true;
       const u = campo.value.trim(); if (/^https?:\/\//.test(u)) mostrar(imagem(u, 200), "Link da imagem. Toque em Ajustar corte para enquadrar (se o site permitir).");
     });
     $("#adv-foto-colar").onclick = async () => {
@@ -694,15 +704,26 @@ const DRAGON = (function () {
     if (google && buscar) google.addEventListener("click", () => { google.href = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(buscar().trim()); });
     $("#adv-foto-arquivo-botao").onclick = () => $("#adv-foto-arquivo").click();
     $("#adv-foto-arquivo").onchange = (ev) => { const f = ev.target.files && ev.target.files[0]; if (f) usarImagem(f); };
-    $("#adv-foto-remover").onclick = () => { Object.assign(fotoEditor, { dados: "", removida: true, fonte: null }); corte.hidden = true; campo.value = ""; campo.dataset.guardada = ""; mostrar("", "A foto será removida ao salvar."); };
+    $("#adv-foto-remover").onclick = () => { Object.assign(fotoEditor, { dados: "", removida: true, fonte: null, g: {} }); corte.hidden = true; campo.value = ""; campo.dataset.guardada = ""; mostrar("", "A foto será removida ao salvar."); };
     // Ajustar corte: usa a imagem nova, o link digitado ou a foto já guardada.
-    $("#adv-foto-ajustar").onclick = () => {
+    $("#adv-foto-ajustar").onclick = async () => {
       if (fotoEditor.fonte) return abrirCorte();
       const u = campo.value.trim(), atual = previa.querySelector("img");
+      if (fotoEditor.lado === "q" && /^fotoq:/.test(campo.dataset.quadrada || "")) { // reajusta a foto quadrada já guardada
+        const f = await docDeFotos(campo.dataset.doc.replace(/^fotos-/, "fotosq-")), src = f[campo.dataset.quadrada.slice(6)];
+        if (src) return usarImagem(src, true, true);
+      }
+      const so = fotoEditor.modo === "foto";
       if (/^https?:\/\//.test(u)) return usarImagem(u, true);
-      if (atual && atual.src && !atual.hidden) return usarImagem(atual.src, true);
+      if (atual && atual.src && !atual.hidden) return usarImagem(atual.src, true, so);
+      if (so) { marcarLado(); corte.hidden = false; tela2.getContext("2d").clearRect(0, 0, tela2.width, tela2.height); }
       aviso.textContent = "Escolha uma imagem primeiro.";
     };
+    corte.querySelectorAll("[data-lado]").forEach((b) => { b.onclick = () => {
+      if (b.dataset.lado === fotoEditor.lado) return;
+      trocarLado(b.dataset.lado); marcarLado();
+      if (fotoEditor.fonte) { zoom.value = fotoEditor.z; desenharCorte(tela2); } else $("#adv-foto-ajustar").onclick();
+    }; });
     $("#adv-foto-corte-ok").onclick = () => { corte.hidden = true; if (fotoEditor.dados) aviso.textContent = "Corte pronto. Toque em Salvar e publicar."; };
     zoom.oninput = () => {
       // mantém o centro do quadro no mesmo ponto da imagem ao mudar o zoom
@@ -793,7 +814,15 @@ const DRAGON = (function () {
     if (a.novo && acharLinha(DRAGON.pacoteLocal(), a)) { erro.textContent = "Já existe um atleta com esse nome neste elenco."; return; }
     erro.textContent = ""; botao.disabled = true; botao.textContent = "Salvando…";
     try {
-      novos.Imagem = await resolverImagem(document.querySelector("#adv-form-editor [data-imagem]"), novos.Imagem, novos.Atleta);
+      const campoImg = document.querySelector("#adv-form-editor [data-imagem]"), antigaQ = (campoImg && campoImg.dataset.quadrada) || "", docQ = "fotosq-" + DRAGON.slug(a.equipe);
+      trocarLado("r");
+      novos.Imagem = await resolverImagem(campoImg, novos.Imagem, novos.Atleta);
+      const dq = fotoEditor.g.q && fotoEditor.g.q.dados;
+      if (dq) novos["Imagem quadrada"] = await guardarImagem({ dataset: { doc: docQ, prefixo: "fotoq:" } }, novos.Atleta, dq, antigaQ);
+      else if (fotoEditor.removida && /^fotoq:/.test(antigaQ)) {
+        try { const f = await DRAGON.lerDoc(docQ, true); if (f.fotos) { delete f.fotos[antigaQ.slice(6)]; await DRAGON.gravarDoc(docQ, f); delete fotosPorElenco[docQ]; } } catch (e) {}
+        novos["Imagem quadrada"] = "";
+      }
       const publicado = await DRAGON.lerDoc("publicado", true); // parte sempre da versão mais recente
       const ok = aplicar(publicado);
       if (ok === "existe") throw new Error("já existe um atleta com esse nome neste elenco.");
