@@ -1648,6 +1648,8 @@ const DRAGON = (function () {
   const BP_CORES = [["#c8281a", "Vermelho"], ["auto", "Preto ou branco"], ["#f5b301", "Amarelo"], ["#2f7df6", "Azul"], ["#19a05a", "Verde"]];
   // Campos da análise escrita de cada lance (aparecem na tela e no PDF).
   const BP_AN = [["est", "Estrutura"], ["mov", "Movimentações"], ["zon", "Zona de ataque"], ["reb", "Rebote"], ["tra", "Comportamento em transições"], ["obs", "Observação"]];
+  // Papéis no lance, com os atletas vinculados: uns para a bola parada ofensiva, outros para a defensiva.
+  const BP_PAP = { ofe: [["bat", "Batedor"], ["fin", "Finalizador"], ["blo", "Bloqueadores"], ["reb", "Rebotes"]], def: [["lin", "Linha de defensores"], ["blo", "Bloqueios"], ["reb", "Rebotes"]] };
   const BP_H = 42, BP_TOPO = 30, BP_MAX = 12;
   // Marcações prontas (lado direito; no esquerdo, espelha): função + posição dos dez de linha.
   const BP_PRONTAS = {
@@ -1674,7 +1676,7 @@ const DRAGON = (function () {
         at: (l.at || []).filter((a) => a && bpAtleta(a.id)).map((a) => ({ id: a.id, f: BP_F[a.f] ? a.f : "s", x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 20), d: a.d ? 1 : 0 })),
         adv: (l.adv || []).map((a, k) => ({ n: String(a.n == null ? k + 1 : a.n).slice(0, 2), x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 28) })),
         setas: (l.setas || []).map((t) => ({ a: bpXY(t.a, [30, 20]), b: bpXY(t.b, [36, 14]), c: bpXY(t.c, [33, 17]), cor: /^#[0-9a-f]{6}$/i.test(t.cor || "") ? t.cor : "auto", tr: t.tr ? 1 : 0 })),
-        obs: String(l.obs || ""), an: Object.fromEntries(BP_AN.slice(0, 5).map(([k]) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0, fig: l.fig ? 1 : 0 };
+        obs: String(l.obs || ""), an: Object.fromEntries(BP_AN.slice(0, 5).map(([k]) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), pap: Object.fromEntries(["bat", "fin", "blo", "reb", "lin"].map((k) => [k, [...new Set((l.pap && Array.isArray(l.pap[k]) ? l.pap[k] : []).filter(bpAtleta))]])), video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0, fig: l.fig ? 1 : 0 };
     });
   }
   const bpPontos = (txt) => txt.split(" ").map((p) => { const f = /^[a-z]/.test(p) ? p[0] : "", n = p.slice(f ? 1 : 0).split(","); return { f, x: +n[0], y: +n[1] }; });
@@ -1692,7 +1694,7 @@ const DRAGON = (function () {
     return base + " " + (bp.lances.filter((l) => l.tipo === tipo && l.fase === fase).length + 1);
   }
   function bpNovo(tipo) {
-    const l = { n: bpNomeNovo(tipo, "def"), tipo, fase: "def", lado: "d", bola: BP_BOLA[tipo].slice(), at: [], adv: [], setas: [], obs: "", an: {}, video: "", cone: tipo === "dir" ? 1 : 0, circ: tipo === "dir" ? 1 : 0 };
+    const l = { n: bpNomeNovo(tipo, "def"), tipo, fase: "def", lado: "d", bola: BP_BOLA[tipo].slice(), at: [], adv: [], setas: [], obs: "", an: {}, pap: {}, video: "", cone: tipo === "dir" ? 1 : 0, circ: tipo === "dir" ? 1 : 0 };
     // atletas: os onze da provável escalação salva; sem ela, um goleiro e os primeiros do elenco
     let ids = []; try { ids = ((JSON.parse(bp.equipe.escalacao || "{}") || {}).t || []).filter(bpAtleta); } catch (e) {}
     if (ids.length < 11) { const gol = bp.lista.filter((a) => /goleir/i.test(a.funcao)), linha = bp.lista.filter((a) => !/goleir/i.test(a.funcao)); ids = gol.slice(0, 1).concat(linha).slice(0, 11).map((a) => a.id); }
@@ -1724,6 +1726,9 @@ const DRAGON = (function () {
     return Math.round((soma / 7.32) * 100);
   }
   const bpTexto = (l, k) => (k === "obs" ? l.obs : (l.an && l.an[k]) || "") || "";
+  const bpPap = (l, k) => (l.pap && l.pap[k]) || [];
+  // Linhas da análise que têm conteúdo: primeiro os papéis (com os nomes dos atletas), depois os textos.
+  const bpLinhas = (l) => BP_PAP[l.fase].map(([k, n]) => [n, bpPap(l, k).map((id) => (bpAtleta(id) || {}).nome).filter(Boolean).join(", ")]).concat(BP_AN.map(([k, n]) => [n, bpTexto(l, k).trim()])).filter((x) => x[1]);
   function bpContagem(l) { const n = {}; l.at.forEach((a) => { n[a.f] = (n[a.f] || 0) + 1; }); n.dt = l.at.filter((a) => a.f === "b" && a.d).length; n.bar = (n.b || 0) - n.dt; return n; }
   // Título automático: "6 zona · 2 individuais · 2 rebotes" e a linha de apoio.
   function bpTitulo(l) {
@@ -1824,13 +1829,16 @@ const DRAGON = (function () {
       (adm && (l || (e.bolasParadas && e.bolasParadas !== "[]")) ? '<button type="button" class="botao contorno" id="adv-bp-salvar">Salvar bolas paradas</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-excluir>Excluir este lance</button>' : "") + '</div><p class="erro" id="adv-bp-erro" role="alert"></p>';
     if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + '"></div>' + (adm ? bpSelHtml(l) : "");
     else meio = '<p class="suave bp-vazio">' + (adm ? "Nenhum lance registrado. Crie o primeiro:" : "Nenhuma bola parada registrada para esta equipe.") + "</p>" + (bp.lances.length ? "" : novos);
-    const analise = !l ? "" : (adm ? '<div class="bp-analise"><h3>Análise do lance</h3>' + BP_AN.map(([k, n]) => "<label>" + n + '<textarea class="bp-obs" rows="2" maxlength="400" data-bp-an="' + k + '">' + esc(bpTexto(l, k)) + "</textarea></label>").join("") + "</div>"
-        : BP_AN.some(([k]) => bpTexto(l, k).trim()) ? '<div class="bp-analise ler">' + BP_AN.filter(([k]) => bpTexto(l, k).trim()).map(([k, n]) => "<p><b>" + n + ":</b> " + esc(bpTexto(l, k)) + "</p>").join("") + "</div>" : "");
+    const papeis = !l || !adm ? "" : '<div class="bp-papeis"><h3>Funções no lance</h3>' + BP_PAP[l.fase].map(([k, n]) => '<div class="bp-papel"><span>' + n + '</span><div class="bp-chips">' +
+      bpPap(l, k).map((id) => '<button type="button" class="bp-chip bp-vinc" data-bp-solta="' + k + ":" + esc(id) + '" title="Desvincular">' + esc(bpAtleta(id).nome) + " ×</button>").join("") + '<button type="button" class="bp-chip" data-bp-vinc="' + k + '">+ Vincular</button></div></div>').join("") + "</div>";
+    const linhas = l ? bpLinhas(l) : [];
+    const analise = !l ? "" : adm ? '<div class="bp-analise"><h3>Análise do lance</h3>' + BP_AN.map(([k, n]) => "<label>" + n + '<textarea class="bp-obs" rows="2" maxlength="400" data-bp-an="' + k + '">' + esc(bpTexto(l, k)) + "</textarea></label>").join("") + "</div>"
+      : linhas.length ? '<div class="bp-analise ler">' + linhas.map(([n, t]) => "<p><b>" + n + ":</b> " + esc(t) + "</p>").join("") + "</div>" : "";
     const lista = bp.lances.map((x, k) => { const t = bpTitulo(x); return '<button type="button" class="esc-cartao bp-lance' + (k === bp.i ? " ativa" : "") + '" data-bp-ir="' + k + '"><span class="bp-mini">' + bpSvg(x, { claro, mini: true, topo: 20 }) + "</span><span><b>" + esc(x.n || BP_TIPOS[x.tipo]) + "</b><small>" + esc((t.t || t.tipo) + (x.video ? " · ▶" : "")) + "</small></span></button>"; }).join("");
     const video = !l ? "" : adm ? '<h3>Vídeo do lance</h3><input type="url" id="adv-bp-video" class="bp-video" placeholder="Cole o link do vídeo (Drive, YouTube…)" value="' + esc(l.video) + '">'
       : l.video && midia(l.video) ? '<h3>Vídeo do lance</h3><a class="botao contorno" target="_blank" rel="noopener" href="' + esc(midia(l.video).externo) + '">▶ Ver vídeo do lance</a>' : "";
     c.innerHTML = "<header><b>Bolas paradas — " + esc(e.nome) + '</b><button type="button" class="icone esc-tema" data-bp-claro title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro">' + IC_TEMA + '</button><button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
-      '<div class="esc-corpo bp-corpo"><aside class="esc-lado bp-lado">' + lado + botoes + '</aside><div class="esc-campo-caixa bp-meio">' + meio + '</div><aside class="esc-listas">' + (bp.lances.length ? "<h3>Lances</h3>" + lista + novos : "") + video + analise + "</aside></div>";
+      '<div class="esc-corpo bp-corpo"><aside class="esc-lado bp-lado">' + lado + botoes + '</aside><div class="esc-campo-caixa bp-meio">' + meio + '</div><aside class="esc-listas">' + (bp.lances.length ? "<h3>Lances</h3>" + lista + novos : "") + video + papeis + analise + "</aside></div>";
     bpPintarCampo();
   }
   function bpPonto(ev) {
@@ -1868,14 +1876,18 @@ const DRAGON = (function () {
     };
     window.addEventListener("pointermove", mover); window.addEventListener("pointerup", soltar); window.addEventListener("pointercancel", soltar);
   }
-  function bpEscolher() {
-    const l = bp.lances[bp.i]; let d = $("#adv-bp-escolha");
+  // Janela de atletas: sem papel, inclui o atleta no lance; com papel ("bat", "blo"…), vincula o atleta a essa função.
+  function bpEscolher(papel) {
+    const l = bp.lances[bp.i]; let d = $("#adv-bp-escolha"); bp.vinc = papel || null;
     if (!d) { d = document.createElement("dialog"); d.id = "adv-bp-escolha"; d.className = "editor esc-escolha"; $("#adv-camadas").appendChild(d);
-      d.addEventListener("click", (ev) => { const b = ev.target.closest("[data-bp-pega]"); if (ev.target.closest("[data-bp-fecha]")) return d.close(); if (!b) return;
-        const x = bp.lances[bp.i]; x.at.push({ id: b.dataset.bpPega, f: "s", x: 34, y: 24, d: 0 }); bp.sel = "at:" + (x.at.length - 1); d.close(); bpDesenhar(); }); }
-    const fora = bp.lista.filter((a) => !l.at.some((x) => x.id === a.id));
-    d.innerHTML = '<h2 class="titulo">Incluir atleta no lance</h2>' + '<div class="esc-opcoes">' + (fora.length ? fora.map((a) => '<button type="button" class="esc-opcao" data-bp-pega="' + esc(a.id) + '">' + avatar(a, 80) + "<span><b>" + esc(a.nome) + "</b><small>" + esc(a.funcao || "") + "</small></span></button>").join("") : '<p class="suave">Todos os atletas do elenco já estão no lance.</p>') +
-      '</div><button type="button" class="botao contorno bp-fecha" data-bp-fecha>Fechar</button>';
+      d.addEventListener("click", (ev) => { const b = ev.target.closest("[data-bp-pega]"); if (ev.target === d || ev.target.closest("[data-bp-fecha]")) return d.close(); if (!b) return;
+        const x = bp.lances[bp.i], id = b.dataset.bpPega;
+        if (bp.vinc) { x.pap = x.pap || {}; x.pap[bp.vinc] = bpPap(x, bp.vinc).concat(id); b.disabled = true; bpDesenhar(); return; } // fica aberta para vincular mais de um
+        x.at.push({ id, f: "s", x: 34, y: 24, d: 0 }); bp.sel = "at:" + (x.at.length - 1); d.close(); bpDesenhar(); }); }
+    const nome = papel ? (BP_PAP[l.fase].find((x) => x[0] === papel) || ["", ""])[1] : "", usados = papel ? bpPap(l, papel) : l.at.map((x) => x.id);
+    const noLance = (a) => l.at.some((x) => x.id === a.id), lista = papel ? bp.lista.slice().sort((p, q) => noLance(q) - noLance(p)) : bp.lista.filter((a) => !usados.includes(a.id));
+    d.innerHTML = '<h2 class="titulo">' + (papel ? "Vincular atletas — " + esc(nome) : "Incluir atleta no lance") + '</h2><div class="esc-opcoes">' + (lista.length ? lista.map((a) => '<button type="button" class="esc-opcao" data-bp-pega="' + esc(a.id) + '"' + (papel && usados.includes(a.id) ? " disabled" : "") + ">" + avatar(a, 80) + "<span><b>" + esc(a.nome) + "</b><small>" + esc((a.funcao || "") + (papel && noLance(a) ? " · no lance" : "")) + "</small></span></button>").join("") : '<p class="suave">Todos os atletas do elenco já estão no lance.</p>') +
+      '</div><button type="button" class="botao contorno bp-fecha" data-bp-fecha>' + (papel ? "Concluir" : "Fechar") + "</button>";
     d.showModal(); pintarFotos();
   }
   function bpClique(ev) {
@@ -1891,6 +1903,8 @@ const DRAGON = (function () {
     if (q("[data-bp-tipo]")) { const t = d("[data-bp-tipo]").bpTipo; if (t !== l.tipo) { const auto = l.n === bpNomeAtual(l); l.tipo = t; l.bola = BP_BOLA[t].slice(); if (l.lado === "e") l.bola[0] = 68 - l.bola[0]; l.cone = l.circ = t === "dir" ? 1 : 0; if (auto) l.n = bpNomeAtual(l); } }
     else if (q("[data-bp-fase]")) { const auto = l.n === bpNomeAtual(l); l.fase = d("[data-bp-fase]").bpFase; if (auto) l.n = bpNomeAtual(l); }
     else if (q("[data-bp-lado]")) { const v = d("[data-bp-lado]").bpLado; if (v !== l.lado) { l.lado = v; bpEspelhar(l); } }
+    else if (q("[data-bp-vinc]")) return bpEscolher(d("[data-bp-vinc]").bpVinc);
+    else if (q("[data-bp-solta]")) { const [pk, id] = d("[data-bp-solta]").bpSolta.split(/:(.*)/); l.pap[pk] = bpPap(l, pk).filter((x) => x !== id); }
     else if (q("[data-bp-fig]")) l.fig = d("[data-bp-fig]").bpFig === "1" ? 1 : 0;
     else if (q("[data-bp-pronta]")) bpPronta(l, d("[data-bp-pronta]").bpPronta);
     else if (q("[data-bp-mais]")) { if (d("[data-bp-mais]").bpMais === "at") return bpEscolher(); const n = l.adv.reduce((m, a) => Math.max(m, +a.n || 0), 1) + 1; l.adv.push({ n: String(n).slice(0, 2), x: 34, y: 30 }); bp.sel = "adv:" + (l.adv.length - 1); }
@@ -1957,11 +1971,11 @@ const DRAGON = (function () {
         const leg = [["z", "#141414", "#141414"], ["i", "#ffffff", "#141414"], ["r", "#8a8a8a", "#8a8a8a"], ["c", "#ffffff", "#8a8a8a"], ["b", "#3a3a3a", "#9a9a9a"]].filter((x) => n[x[0]]).map((x) => [BP_F[x[0]][0] + (x[0] === "b" && n.dt ? " (" + n.dt + (n.dt > 1 ? " deitados)" : " deitado)") : ""), x[1], x[2], n[x[0]]]);
         if (l.adv.length) leg.push(["Adversário", "#c8281a", "#c8281a", l.adv.length]);
         leg.forEach(([nome, f, c, q]) => { doc.setFillColor(...cor(f)); doc.setDrawColor(...cor(c)); doc.setLineWidth(1.6); doc.circle(49, y - 4, 7, "FD"); texto(nome, 66, y, { tam: 12 }); texto(String(q), 371, y, { fonte: "Saira", tam: 15, alinhar: "right" }); y += 20; });
-        const an = BP_AN.filter(([q]) => bpTexto(l, q).trim());
+        const an = bpLinhas(l);
         if (an.length) { // análise escrita: rótulo em negrito e o texto; encolhe a letra se não couber
-          y += 4; const topoAn = y, fim = l.video ? 606 : 650;
+          y += 4; const topoAn = y, fim = 658;
           for (const tam of [11, 10, 9, 8]) {
-            const blocos = an.map(([q, nome]) => { fonte({ tam }); return [nome.toUpperCase(), doc.splitTextToSize(bpTexto(l, q).replace(/\s+/g, " ").trim(), 302)]; });
+            const blocos = an.map(([nome, txt]) => { fonte({ tam }); return [nome.toUpperCase(), doc.splitTextToSize(txt.replace(/\s+/g, " ").trim(), 302)]; });
             const alt = blocos.reduce((v, x) => v + 11 + x[1].length * tam * 1.3 + 5, 20);
             if (topoAn + alt > fim && tam > 8) continue;
             doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, topoAn, 330, Math.min(alt, fim - topoAn), 10, 10, "F"); y = topoAn + 19;
@@ -1973,7 +1987,7 @@ const DRAGON = (function () {
           }
         }
         const m = l.video ? midia(l.video) : null;
-        if (m && m.externo && y < 652) { doc.setFillColor(...cor("#141414")); doc.roundedRect(41, y, 178, 34, 8, 8, "F"); doc.setFillColor(255, 255, 255); doc.triangle(56, y + 11, 56, y + 23, 66, y + 17, "F"); texto("Ver vídeo do lance", 76, y + 21.5, { tam: 12, negrito: true, cor: "#ffffff" }); doc.link(41, y, 178, 34, { url: m.externo }); }
+        if (m && m.externo) { const vy = 640; doc.setFillColor(...cor("#141414")); doc.roundedRect(410, vy, 172, 30, 7, 7, "F"); doc.setFillColor(255, 255, 255); doc.triangle(424, vy + 9.5, 424, vy + 20.5, 433, vy + 15, "F"); texto("Ver vídeo do lance", 442, vy + 19, { tam: 11.5, negrito: true, cor: "#ffffff" }); doc.link(410, vy, 172, 30, { url: m.externo }); } // abaixo do campo, para a análise ter a coluna toda
         // o campo: o mesmo desenho da tela, na versão clara
         const px = 1800, ih = Math.round((px * (BP_H * 10 + 34)) / 720), im = await imagemPdf("data:image/svg+xml;charset=utf-8," + encodeURIComponent(bpSvg(l, { claro: true, topo: 34, px })));
         if (im) { const cv = document.createElement("canvas"); cv.width = px; cv.height = ih; const cx = cv.getContext("2d"); cx.fillStyle = "#f2f2f4"; cx.fillRect(0, 0, px, ih); cx.drawImage(im, 0, 0, px, ih);

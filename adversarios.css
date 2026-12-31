@@ -391,6 +391,11 @@
 .adv .esc-listas .bp-analise { grid-template-columns: 1fr; margin-top: 6px; }
 .adv .esc-listas .bp-analise h3 { margin-top: 10px; }
 .adv .esc-listas .bp-analise.ler { margin-top: 12px; }
+.adv .bp-papeis { display: grid; gap: 8px; margin-top: 6px; }
+.adv .bp-papel { display: grid; gap: 4px; }
+.adv .bp-papel > span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #a3a3a3; }
+.adv .bp-chip.bp-vinc { background: var(--accent); border-color: var(--accent); color: #fff; }
+.adv .camada.bolas.clara .bp-papel > span { color: #6b6b6b; }
 .adv .esc-tec-foto { display: flex; align-items: center; gap: 8px; width: 100%; }
 .adv .esc-tec-foto .avatar { width: 54px; height: 54px; background: #1b1b1b; border: 1px dashed #2a2a2a; flex: none; }
 .adv .esc-tec-foto label.botao { flex: 1; display: inline-flex; justify-content: center; width: auto; text-transform: none; letter-spacing: 0; font-size: 12px; color: #fff; text-align: center; }
