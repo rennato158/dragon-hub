@@ -623,7 +623,7 @@ const DRAGON = (function () {
       '<button type="button" class="botao contorno mini" id="adv-foto-ajustar">' + IC_CORTE + "Ajustar corte</button>" +
       '<button type="button" class="botao contorno mini" id="adv-foto-remover">Remover</button></div><small id="adv-foto-aviso"></small>' +
       '<div class="foto-corte" id="adv-foto-corte" hidden>' + (prefixo === "foto:" ? '<div class="foto-corte-abas"><button type="button" data-lado="r" class="ativa"><b>Redondo</b><small>lista e ficha</small></button><button type="button" data-lado="q"><b>Quadrado</b><small>escalação</small></button></div>' : "") + '<canvas id="adv-foto-corte-tela" width="480" height="480" aria-label="Arraste para posicionar a imagem"></canvas>' +
-      (prefixo === "foto:" ? fundosHtml(fundoGuardado()) : "") + '<div class="foto-corte-controles"><span>Zoom</span><input type="range" id="adv-foto-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom da imagem"><button type="button" class="botao mini" id="adv-foto-corte-ok">Concluir corte</button></div></div></div></div>';
+      (prefixo === "foto:" ? fundosHtml(fundoGuardado()) + '<button type="button" class="botao contorno mini foto-semfundo" data-semfundo>Remover fundo da foto</button>' : "") + '<div class="foto-corte-controles"><span>Zoom</span><input type="range" id="adv-foto-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom da imagem"><button type="button" class="botao mini" id="adv-foto-corte-ok">Concluir corte</button></div></div></div></div>';
   }
   // Posição inicial: foto de atleta cobre o quadro (rosto no topo); escudo cabe inteiro no quadro.
   function posicaoInicial(centralizar) {
@@ -734,6 +734,17 @@ const DRAGON = (function () {
       trocarLado(b.dataset.lado); marcarLado();
       if (fotoEditor.fonte) { zoom.value = fotoEditor.z; desenharCorte(tela2); } else $("#adv-foto-ajustar").onclick();
     }; });
+    const semFundo = corte.querySelector("[data-semfundo]");
+    if (semFundo) semFundo.onclick = async () => {
+      const de = fotoEditor.fonte; if (!de) return;
+      aviso.textContent = "Removendo o fundo…";
+      const nova = await removerFundo(de);
+      if (nova === de) { aviso.textContent = "Esta foto já é transparente ou o fundo não é liso (branco ou de uma cor só)."; return; }
+      guardarLado(); const at = fotoEditor.lado; // vale para os recortes que usam esta mesma imagem
+      ["r", "q"].forEach((l) => { const g = fotoEditor.g[l]; if (!g || g.fonte !== de) return; fotoEditor.lado = l; Object.assign(fotoEditor, g); fotoEditor.fonte = nova; try { fotoEditor.dados = fotoFinal(); } catch (e) { fotoEditor.dados = ""; } guardarLado(); });
+      fotoEditor.lado = at; Object.assign(fotoEditor, fotoEditor.g[at]); atualizar();
+      aviso.textContent = "Fundo removido" + (at === "r" ? ". Escolha a cor do fundo do recorte redondo." : " nos dois recortes.");
+    };
     $("#adv-foto-corte-ok").onclick = () => { corte.hidden = true; if (fotoEditor.dados) aviso.textContent = "Corte pronto. Toque em Salvar e publicar."; };
     zoom.oninput = () => {
       // mantém o centro do quadro no mesmo ponto da imagem ao mudar o zoom
@@ -1158,7 +1169,7 @@ const DRAGON = (function () {
   }
   const IC_CAMPO = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="2.500"/></svg>';
   const IC_PDF = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-  const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", tf: "", tfSrc: null, alvo: null, xy: {}, z: {}, sel: null, arrastou: false }; // xy: posições arrastadas à mão (por vaga); z: tamanho da foto (por vaga) // tf: foto do técnico guardada ("fotoq:chave"); tfSrc: foto nova ainda não salva
+  const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", tf: "", tfSrc: null, alvo: null, xy: {}, z: {}, sel: null, arrastou: false, tfIm: null, tfC: null, tfAberto: false }; // tfIm/tfC: imagem e corte (zoom, posição) da foto do técnico em ajuste // xy: posições arrastadas à mão (por vaga); z: tamanho da foto (por vaga) // tf: foto do técnico guardada ("fotoq:chave"); tfSrc: foto nova ainda não salva
   const atletaDe = (id) => escal.lista.find((a) => a.id === id) || null;
   const linhaEscal = (a) => [a.estatura ? a.estatura.replace(" m", "") : "", a.idade ? a.idade + " anos" : "", /^canhot/i.test(a.pe) ? "E" : /^ambi/i.test(a.pe) ? "A" : ""].filter(Boolean).join(" · ");
   const Y_MIN = -0.1; // ao arrastar, o atleta (o goleiro, por exemplo) pode passar um pouco da linha de cima do campo
@@ -1173,7 +1184,7 @@ const DRAGON = (function () {
     escal.d = (g.d || []).filter((x) => x && atletaDe(x.id)).map((x) => ({ id: x.id, m: String(x.m || "") }));
     escal.tec = String(g.tec || "");
     escal.tf = /^fotoq:/.test(g.tf || "") ? g.tf : ""; escal.tfSrc = null;
-    escal.xy = {}; escal.z = {}; escal.sel = null;
+    escal.xy = {}; escal.z = {}; escal.sel = null; escal.tfIm = null; escal.tfC = null; escal.tfAberto = false;
     for (let i = 0; i < 11; i++) {
       const p = g.xy && g.xy[i], z = g.z && +g.z[i];
       if (p && isFinite(+p.x) && isFinite(+p.y)) escal.xy[i] = { x: limite(+p.x, 0.1, 0.9), y: limite(+p.y, Y_MIN, 0.84) };
@@ -1208,6 +1219,8 @@ const DRAGON = (function () {
       '<div class="esc-tec-foto"><span class="avatar quadrada">' + (escal.tfSrc ? '<img alt="" src="' + escal.tfSrc + '">' : escal.tf ? '<img alt="" hidden data-foto="' + esc(escal.tf.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(e.elenco)) + '">' : "") + '</span>' +
       '<label class="botao contorno mini" for="adv-esc-tec-arq">' + (escal.tfSrc || escal.tf ? "Trocar foto do técnico" : "Foto do técnico") + '<input type="file" id="adv-esc-tec-arq" accept="image/*" hidden></label>' +
       (escal.tfSrc || escal.tf ? '<button type="button" class="icone" data-tirar-tec aria-label="Tirar a foto do técnico">×</button>' : "") + "</div>" +
+      (escal.tfIm && escal.tfAberto ? '<div class="esc-tec-corte"><canvas id="adv-esc-tec-tela" width="300" height="300" aria-label="Arraste para posicionar a foto do técnico"></canvas><label>Zoom<input type="range" id="adv-esc-tec-zoom" min="0.5" max="4" step="0.01" value="' + escal.tfC.z + '"></label><button type="button" class="botao contorno mini" data-tec-ok>Concluir corte</button></div>'
+        : escal.tfSrc || escal.tf ? '<button type="button" class="botao contorno mini esc-tec-ajustar" data-tec-ajustar>Ajustar corte da foto</button>' : "") +
       '<p class="suave esc-dica">Toque numa posição para escolher o atleta. Arraste para reposicionar.</p>' +
       '<div class="esc-botoes"><button type="button" class="botao" id="adv-esc-pdf">' + IC_PDF + "Baixar PDF</button>" +
       (ehAdmin() ? '<button type="button" class="botao contorno" id="adv-esc-salvar">Salvar escalação</button>' : "") +
@@ -1216,6 +1229,29 @@ const DRAGON = (function () {
       '<aside class="esc-listas"><h3>Possibilidades</h3>' + (escal.p.map(cartao).join("") || '<p class="suave">Nenhuma opção indicada.</p>') + '<button type="button" class="botao contorno mini" data-somar="p">+ Adicionar</button>' +
       "<h3>Dúvidas e ausências</h3>" + (escal.d.map(duvida).join("") || '<p class="suave">Nenhuma dúvida ou ausência registrada.</p>') + '<button type="button" class="botao contorno mini" data-somar="d">+ Adicionar</button></aside></div>';
     pintarFotos();
+    const tc = $("#adv-esc-tec-tela");
+    if (tc && escal.tfIm) { // arrastar a foto do técnico dentro do quadro
+      desenharCorteTec(tc); let ar = null;
+      tc.onpointerdown = (ev) => { ev.preventDefault(); try { tc.setPointerCapture(ev.pointerId); } catch (x) {} ar = { px: ev.clientX, py: ev.clientY }; };
+      tc.onpointermove = (ev) => { if (!ar) return; const L = tc.getBoundingClientRect().width; escal.tfC.x += (ev.clientX - ar.px) / L; escal.tfC.y += (ev.clientY - ar.py) / L; ar.px = ev.clientX; ar.py = ev.clientY; desenharCorteTec(tc); };
+      tc.onpointerup = tc.onpointercancel = () => { if (ar) { ar = null; aplicarCorteTec(); } };
+    }
+  }
+  // Corte da foto do técnico: z = zoom (1 = a imagem cobre o quadro); x/y = deslocamento em fração do quadro. Fundo transparente.
+  function desenharCorteTec(c) {
+    const im = escal.tfIm, t = escal.tfC, L = c.width, x = c.getContext("2d"), k = (L / Math.min(im.naturalWidth, im.naturalHeight)) * t.z, dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+    const prender = (p, d) => (d <= L ? (L - d) / 2 / L : Math.min(0, Math.max((L - d) / L, p)));
+    t.x = prender(t.x, dw); t.y = prender(t.y, dh);
+    x.clearRect(0, 0, L, L); x.drawImage(im, t.x * L, t.y * L, dw, dh);
+  }
+  function aplicarCorteTec() {
+    const c = document.createElement("canvas"); c.width = c.height = 400; desenharCorteTec(c);
+    const webp = c.toDataURL("image/webp", 0.86); escal.tfSrc = /^data:image\/webp/.test(webp) ? webp : c.toDataURL("image/png");
+    const m = $("#adv-escalacao .esc-tec-foto .avatar"); if (m) m.innerHTML = '<img alt="" src="' + escal.tfSrc + '">';
+  }
+  function abrirCorteTec(im, novo) {
+    escal.tfIm = im; escal.tfC = { z: 1, x: (1 - im.naturalWidth / Math.min(im.naturalWidth, im.naturalHeight)) / 2, y: 0 }; escal.tfAberto = true;
+    if (novo) aplicarCorteTec(); desenharEscalacao();
   }
   // Barra abaixo do campo: ajustes do atleta tocado (tamanho da foto, troca, posição).
   function ajusteHtml() {
@@ -1279,7 +1315,12 @@ const DRAGON = (function () {
     else if (q("[data-somar]")) escolherAtleta({ tipo: q("[data-somar]").dataset.somar });
     else if (q("[data-tirar-p]")) { escal.p.splice(+q("[data-tirar-p]").dataset.tirarP, 1); desenharEscalacao(); }
     else if (q("[data-tirar-d]")) { escal.d.splice(+q("[data-tirar-d]").dataset.tirarD, 1); desenharEscalacao(); }
-    else if (q("[data-tirar-tec]")) { escal.tfSrc = null; escal.tf = ""; desenharEscalacao(); }
+    else if (q("[data-tirar-tec]")) { escal.tfSrc = null; escal.tf = ""; escal.tfIm = null; escal.tfAberto = false; desenharEscalacao(); }
+    else if (q("[data-tec-ok]")) { escal.tfAberto = false; desenharEscalacao(); }
+    else if (q("[data-tec-ajustar]")) {
+      if (escal.tfIm) { escal.tfAberto = true; desenharEscalacao(); }
+      else if (escal.tf) docDeFotos("fotosq-" + DRAGON.slug(escal.equipe.elenco)).then((f) => imagemPdf(f[escal.tf.slice(6)])).then((im) => { if (im) abrirCorteTec(im, false); }).catch(() => {});
+    }
     else if (q("#adv-esc-limpar")) { escal.t = Array(11).fill(null); escal.p = []; escal.d = []; escal.xy = {}; escal.z = {}; escal.sel = null; desenharEscalacao(); }
     else if (q("#adv-esc-salvar")) salvarEscalacao();
     else if (q("#adv-esc-pdf")) baixarPdfEscalacao();
@@ -1295,8 +1336,12 @@ const DRAGON = (function () {
     else if (el.id === "adv-esc-tecnico") escal.tec = el.value.trim();
     else if (el.id === "adv-esc-tec-arq" && ev.type === "change") {
       const arq = el.files[0]; el.value = ""; if (!arq) return;
-      lerArquivo(arq).then(imagemPdf).then((im) => { if (!im) throw new Error("imagem inválida"); escal.tfSrc = recortarFoto(im, 400, 0.86, true); desenharEscalacao(); })
+      lerArquivo(arq).then(imagemPdf).then((im) => { if (!im) throw new Error("imagem inválida"); abrirCorteTec(im, true); })
         .catch(() => { $("#adv-esc-erro").textContent = "Não foi possível ler a foto do técnico."; });
+    }
+    else if (el.id === "adv-esc-tec-zoom" && escal.tfIm) {
+      const t = escal.tfC, z1 = limite(+el.value, 0.5, 4), f = z1 / t.z; t.x = 0.5 - (0.5 - t.x) * f; t.y = 0.5 - (0.5 - t.y) * f; t.z = z1; // mantém o centro do quadro
+      desenharCorteTec($("#adv-esc-tec-tela")); aplicarCorteTec();
     }
     else if (el.dataset.motivo != null && escal.d[+el.dataset.motivo]) escal.d[+el.dataset.motivo].m = el.value.trim();
   }
@@ -1473,6 +1518,37 @@ const DRAGON = (function () {
     const webp = c.toDataURL("image/webp", qualidade);
     return /^data:image\/webp/.test(webp) ? webp : c.toDataURL("image/png");
   }
+  // Tira o fundo liso (branco ou de uma cor só) de uma foto que não é transparente: apaga, a partir das bordas,
+  // tudo o que tem a cor do fundo. Devolve a própria imagem se ela já for transparente ou se o fundo não for liso.
+  async function removerFundo(im) {
+    try {
+      const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(2, Math.round(im.naturalWidth * k)), h = Math.max(2, Math.round(im.naturalHeight * k));
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+      const px = x.getImageData(0, 0, w, h), d = px.data, borda = [];
+      for (let i = 0; i < w; i++) borda.push(i, (h - 1) * w + i);
+      for (let j = 1; j < h - 1; j++) borda.push(j * w, j * w + w - 1);
+      if (borda.filter((p) => d[p * 4 + 3] < 250).length > borda.length * 0.05) return im; // já é transparente
+      const cantos = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) cantos.push(j * w + i, j * w + w - 1 - i); // cor do fundo: os dois cantos de cima
+      const ref = [0, 1, 2].map((q) => cantos.reduce((s, p) => s + d[p * 4 + q], 0) / cantos.length);
+      const dist = (p) => Math.max(Math.abs(d[p * 4] - ref[0]), Math.abs(d[p * 4 + 1] - ref[1]), Math.abs(d[p * 4 + 2] - ref[2]));
+      const TOL = 30, topo = borda.filter((p) => p < w || p % w === 0 || p % w === w - 1);
+      if (topo.filter((p) => dist(p) <= TOL).length < topo.length * 0.6) return im; // o fundo não é liso
+      const fora = new Uint8Array(w * h), fila = new Int32Array(w * h); let a = 0, b = 0;
+      borda.forEach((p) => { if (!fora[p] && dist(p) <= TOL) { fora[p] = 1; fila[b++] = p; } });
+      while (a < b) {
+        const p = fila[a++], i = p % w;
+        for (const v of [i > 0 ? p - 1 : -1, i < w - 1 ? p + 1 : -1, p - w, p + w]) if (v >= 0 && v < w * h && !fora[v] && dist(v) <= TOL) { fora[v] = 1; fila[b++] = v; }
+      }
+      if (b > w * h * 0.97) return im; // sobraria quase nada
+      for (let p = 0; p < w * h; p++) {
+        if (fora[p]) { d[p * 4 + 3] = 0; continue; }
+        const i = p % w; // contorno do atleta: suaviza para não ficar um fio da cor do fundo
+        if ((i > 0 && fora[p - 1]) || (i < w - 1 && fora[p + 1]) || (p >= w && fora[p - w]) || (p + w < w * h && fora[p + w])) d[p * 4 + 3] = Math.min(255, Math.round(dist(p) * 255 / 90));
+      }
+      x.putImageData(px, 0, 0);
+      const nova = await imagemPdf(c.toDataURL("image/png")); return nova || im;
+    } catch (e) { return im; }
+  }
   const nomeDoArquivo = (n) => DRAGON.chave(String(n).replace(/\.[a-z0-9]+$/i, "").replace(/^\d+[\s._-]+/, ""));
   // Acha o atleta pelo nome do arquivo: igual; depois, todas as palavras do nome do atleta dentro do nome do arquivo (ou o contrário).
   function atletaDoArquivo(nome, lista) {
@@ -1492,7 +1568,8 @@ const DRAGON = (function () {
       '<fieldset class="fotos-tipo"><legend>Recorte</legend>' +
       '<label><input type="radio" name="adv-fotos-tipo" value="r" checked><span><b>Redondo</b> — lista do elenco e ficha do atleta</span></label>' +
       '<label><input type="radio" name="adv-fotos-tipo" value="q"><span><b>Quadrado</b> — provável escalação (mantém fundo transparente)</span></label>' +
-      '<label><input type="radio" name="adv-fotos-tipo" value="rq"><span><b>Os dois</b> — a mesma foto nos dois recortes</span></label>' + fundosHtml(fundoGuardado()) + '<small class="suave">O fundo vale para o recorte redondo, em fotos com fundo transparente.</small></fieldset>' +
+      '<label><input type="radio" name="adv-fotos-tipo" value="rq"><span><b>Os dois</b> — a mesma foto nos dois recortes</span></label>' + fundosHtml(fundoGuardado()) + '<small class="suave">O fundo vale para o recorte redondo, em fotos com fundo transparente.</small>' +
+      '<label><input type="checkbox" id="adv-fotos-semfundo" checked><span><b>Remover o fundo liso das fotos</b> — para fotos com fundo branco ou de uma cor só; as que já são transparentes ficam como estão</span></label></fieldset>' +
       '<div class="editor-rodape" style="justify-content:flex-start"><label class="botao" for="adv-fotos-arquivos">Escolher fotos<input type="file" id="adv-fotos-arquivos" accept="image/*" multiple hidden></label><span class="suave" id="adv-fotos-conta"></span></div>' +
       '<div class="fotos-lista" id="adv-fotos-lista" hidden></div>' +
       '<p class="entrada-erro" id="adv-editor-erro" role="alert"></p><div class="editor-rodape"><button type="button" class="botao contorno" id="adv-editor-cancelar">Fechar</button><button type="submit" class="botao" id="adv-editor-salvar" disabled>Importar</button></div></form>';
@@ -1531,6 +1608,8 @@ const DRAGON = (function () {
       if (!porAtleta.size) return;
       erro.textContent = ""; botao.disabled = true; botao.textContent = "Importando…";
       try {
+        const tirar = $("#adv-fotos-semfundo").checked;
+        for (const [, it] of porAtleta) it.usar = tirar ? it.limpa || (it.limpa = await removerFundo(it.im)) : it.im;
         const elenco = DRAGON.slug(equipe.elenco), mudancas = []; // [atleta, coluna, valor]
         const gravar = async (quadrada) => {
           const doc = (quadrada ? "fotosq-" : "fotos-") + elenco, prefixo = quadrada ? "fotoq:" : "foto:", atual = (a) => (quadrada ? a.imagemQuadrada : a.imagem) || "";
@@ -1540,7 +1619,7 @@ const DRAGON = (function () {
           const base = JSON.parse(JSON.stringify(pacote.fotos)); let coube = false, novas;
           for (const [lado, q] of quadrada ? [[400, 0.86], [320, 0.8], [260, 0.72]] : [[480, 0.82], [400, 0.72], [320, 0.62]]) { // encolhe até o documento caber
             pacote.fotos = Object.assign({}, base); novas = [];
-            for (const [id, it] of porAtleta) { const a = lista.find((x) => x.id === id), k = DRAGON.slug(a.nome) + "-" + Date.now().toString(36); pacote.fotos[k] = recortarFoto(it.im, lado, q, quadrada, fundo); novas.push([a, quadrada ? "Imagem quadrada" : "Imagem", prefixo + k]); }
+            for (const [id, it] of porAtleta) { const a = lista.find((x) => x.id === id), k = DRAGON.slug(a.nome) + "-" + Date.now().toString(36); pacote.fotos[k] = recortarFoto(it.usar || it.im, lado, q, quadrada, fundo); novas.push([a, quadrada ? "Imagem quadrada" : "Imagem", prefixo + k]); }
             if (JSON.stringify(pacote).length <= LIMITE_DOC) { coube = true; break; }
           }
           if (!coube) throw new Error("as fotos " + (quadrada ? "quadradas" : "redondas") + " desta equipe passam do limite de 1 MB. Envie menos fotos por vez ou arquivos menores.");
