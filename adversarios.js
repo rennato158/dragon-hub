@@ -1678,8 +1678,8 @@ const DRAGON = (function () {
     return (Array.isArray(g) ? g : []).slice(0, BP_MAX).map((l) => {
       const tipo = BP_TIPOS[l.tipo] ? l.tipo : "esc";
       return { n: String(l.n || ""), tipo, fase: l.fase === "ofe" ? "ofe" : "def", lado: l.lado === "e" ? "e" : "d", bola: bpXY(l.bola, BP_BOLA[tipo]),
-        at: (l.at || []).filter((a) => a && bpAtleta(a.id)).map((a) => ({ id: a.id, f: BP_F[a.f] ? a.f : "s", x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 20), d: a.d ? 1 : 0 })),
-        adv: (l.adv || []).map((a, k) => ({ n: String(a.n == null ? k + 1 : a.n).slice(0, 2), x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 28) })),
+        at: (l.at || []).filter((a) => a && bpAtleta(a.id)).map((a) => ({ id: a.id, f: BP_F[a.f] ? a.f : "s", x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 20), d: a.d ? 1 : 0, g: bpNum(a.g, -180, 180, 0) })),
+        adv: (l.adv || []).map((a, k) => ({ n: String(a.n == null ? k + 1 : a.n).slice(0, 2), x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 28), g: bpNum(a.g, -180, 180, 0) })),
         setas: (l.setas || []).map((t) => ({ a: bpXY(t.a, [30, 20]), b: bpXY(t.b, [36, 14]), c: bpXY(t.c, [33, 17]), cor: /^#[0-9a-f]{6}$/i.test(t.cor || "") ? t.cor : "auto", tr: t.tr ? 1 : 0 })),
         obs: String(l.obs || ""), an: Object.fromEntries(BP_AN.slice(0, 5).map(([k]) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), pap: Object.fromEntries(["bat", "fin", "blo", "reb", "lin"].map((k) => [k, [...new Set((l.pap && Array.isArray(l.pap[k]) ? l.pap[k] : []).filter(bpAtleta))]])), video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0, fig: l.fig ? 1 : 0, so: l.so ? 1 : 0, cam: bpCamLer(l.cam) };
     });
@@ -1710,7 +1710,7 @@ const DRAGON = (function () {
   }
   function bpEspelhar(l) {
     const e = (p) => { p[0] = +(68 - p[0]).toFixed(2); };
-    e(l.bola); l.at.concat(l.adv).forEach((a) => { a.x = +(68 - a.x).toFixed(2); }); l.setas.forEach((t) => { e(t.a); e(t.b); e(t.c); });
+    e(l.bola); l.at.concat(l.adv).forEach((a) => { a.x = +(68 - a.x).toFixed(2); if (a.g) a.g = -a.g; }); l.setas.forEach((t) => { e(t.a); e(t.b); e(t.c); });
   }
   // Atletas em zona na mesma altura aparecem ligados por uma linha.
   function bpElos(l) {
@@ -1759,8 +1759,8 @@ const DRAGON = (function () {
     bpElos(l).forEach((f) => { s += '<path d="M' + f.map((a) => P([a.x, a.y])).join("L") + '" stroke="' + (cl ? "#141414" : "#000") + '" stroke-width="7" stroke-linecap="round" fill="none" opacity="' + (cl ? 0.25 : 0.9) + '"/>'; });
     const T = { z: [cl ? "#141414" : "#111", "#fff", cl ? "#141414" : "#fff", ""], i: ["#fff", "#141414", cl ? "#141414" : "#fff", ""], r: ["#8a8a8a", "#fff", "#8a8a8a", ""], c: [cl ? "#fff" : "#111", cl ? "#141414" : "#fff", "#8a8a8a", "2 3"], b: ["#3a3a3a", "#fff", "#9a9a9a", ""], g: [cl ? "#fff" : "#111", cl ? "#141414" : "#fff", cl ? "#141414" : "#fff", "4 3"], s: [cl ? "#c9c9cf" : "#555", cl ? "#141414" : "#fff", cl ? "#c9c9cf" : "#555", ""] };
     // Marcador em forma de jogador visto de cima (camisa na cor da função); o time analisado olha para fora do gol que defende.
-    const boneco = (k, x, y, c, txt, sel, vira) => '<g data-k="' + k + '" class="bp-pega">' + (sel ? '<circle cx="' + X(x) + '" cy="' + X(y) + '" r="21" fill="none" stroke="#c8281a" stroke-width="2.5"/>' : "") +
-      '<g transform="translate(' + X(x) + " " + X(y) + ") scale(1 " + (vira ? -1 : 1) + ')"><ellipse cx="-5" cy="9" rx="3.2" ry="5.5" fill="#1a1a1a"/><ellipse cx="5" cy="9" rx="3.2" ry="5.5" fill="#1a1a1a"/><ellipse cx="-13.5" cy="3" rx="4" ry="6.5" fill="' + c[0] + '" stroke="' + c[2] + '" stroke-width="1.6"/><ellipse cx="13.5" cy="3" rx="4" ry="6.5" fill="' + c[0] + '" stroke="' + c[2] + '" stroke-width="1.6"/>' +
+    const boneco = (k, x, y, c, txt, sel, vira, giro) => '<g data-k="' + k + '" class="bp-pega">' + (sel ? '<circle cx="' + X(x) + '" cy="' + X(y) + '" r="21" fill="none" stroke="#c8281a" stroke-width="2.5"/>' : "") +
+      '<g transform="translate(' + X(x) + " " + X(y) + ")" + (giro ? " rotate(" + giro + ")" : "") + " scale(1 " + (vira ? -1 : 1) + ')"><ellipse cx="-5" cy="9" rx="3.2" ry="5.5" fill="#1a1a1a"/><ellipse cx="5" cy="9" rx="3.2" ry="5.5" fill="#1a1a1a"/><ellipse cx="-13.5" cy="3" rx="4" ry="6.5" fill="' + c[0] + '" stroke="' + c[2] + '" stroke-width="1.6"/><ellipse cx="13.5" cy="3" rx="4" ry="6.5" fill="' + c[0] + '" stroke="' + c[2] + '" stroke-width="1.6"/>' +
       '<ellipse cx="0" cy="0" rx="14" ry="8.5" fill="' + c[0] + '" stroke="' + c[2] + '" stroke-width="2" stroke-dasharray="' + c[3] + '"/><circle cx="0" cy="0.5" r="7.2" fill="#262626" stroke="#fff" stroke-width="1"/></g><text x="' + X(x) + '" y="' + (y * m + 3.6).toFixed(1) + '" font-size="8.5" fill="#fff">' + esc(txt) + "</text></g>";
     const fig = !!l.fig && !o.mini, ofe = l.fase === "ofe";
     // Camisas: a da equipe pode seguir a cor da função ou ser escolhida (lisa ou listrada); a da oposição é sempre escolhida.
@@ -1770,7 +1770,7 @@ const DRAGON = (function () {
     if (fig) s += "<defs>" + [[cT, "adv-bp-cam-t"], [cA, "adv-bp-cam-a"]].filter((x) => x[0].m === "v").map(([q, id]) => '<pattern id="' + id + '" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="' + q.c1 + '"/><rect width="3.5" height="7" fill="' + q.c2 + '"/></pattern>').join("") + "</defs>";
     const corAdv = [tinta(cA, "adv-bp-cam-a"), luz(cA.c1) > 0.6 ? "#141414" : "#fff", borda(cA.c1), ""];
     const corAt = (c) => (fig && cT.m !== "f" ? [tinta(cT, "adv-bp-cam-t"), c[1], c[0] === "#fff" || c[2] === "#8a8a8a" || c[2] === "#9a9a9a" ? c[2] : borda(cT.c1), c[3]] : c);
-    const ficha = (k, x, y, c, txt, sel) => fig ? boneco(k, x, y, c, txt, sel, /^adv/.test(k) !== ofe) : '<g data-k="' + k + '" class="bp-pega">' + (sel ? '<circle cx="' + X(x) + '" cy="' + X(y) + '" r="' + (R + 5) + '" fill="none" stroke="#c8281a" stroke-width="2.5"/>' : "") +
+    const ficha = (k, x, y, c, txt, sel, giro) => fig ? boneco(k, x, y, c, txt, sel, /^adv/.test(k) !== ofe, giro) : '<g data-k="' + k + '" class="bp-pega">' + (sel ? '<circle cx="' + X(x) + '" cy="' + X(y) + '" r="' + (R + 5) + '" fill="none" stroke="#c8281a" stroke-width="2.5"/>' : "") +
       '<circle cx="' + X(x) + '" cy="' + X(y) + '" r="' + R + '" fill="' + c[0] + '" stroke="' + c[2] + '" stroke-width="2.5" stroke-dasharray="' + c[3] + '"/>' + (o.mini ? "" : '<text x="' + X(x) + '" y="' + (y * m + 4.4).toFixed(1) + '" font-size="11.5" fill="' + c[1] + '">' + esc(txt) + "</text>") + "</g>";
     let alcas = "";
     l.setas.forEach((t, k) => { // curva: "c" é o ponto por onde a seta passa no meio
@@ -1780,10 +1780,10 @@ const DRAGON = (function () {
       s += '<g data-k="seta:' + k + '"><path d="' + d + '" fill="none" stroke="' + cor + '" stroke-width="3.2" stroke-linecap="round"' + (t.tr ? ' stroke-dasharray="9 7"' : "") + '/><polygon points="' + bx.toFixed(1) + "," + by.toFixed(1) + " " + (px - uy * 6.5).toFixed(1) + "," + (py + ux * 6.5).toFixed(1) + " " + (px + uy * 6.5).toFixed(1) + "," + (py - ux * 6.5).toFixed(1) + '" fill="' + cor + '"/><path class="bp-pega" d="' + d + '" fill="none" stroke="transparent" stroke-width="18"/></g>';
       if (o.editar && bp.sel === "seta:" + k) alcas = '<circle class="bp-pega" data-k="h:a" cx="' + X(t.a[0]) + '" cy="' + X(t.a[1]) + '" r="7" fill="#fff" stroke="#141414" stroke-width="2"/><circle class="bp-pega" data-k="h:b" cx="' + X(t.b[0]) + '" cy="' + X(t.b[1]) + '" r="7" fill="#fff" stroke="#141414" stroke-width="2"/><circle class="bp-pega" data-k="h:c" cx="' + X(t.c[0]) + '" cy="' + X(t.c[1]) + '" r="8" fill="#c8281a" stroke="#fff" stroke-width="2"/>';
     });
-    if (!l.so) l.adv.forEach((a, k) => { s += ficha("adv:" + k, a.x, a.y, corAdv, a.n, o.editar && bp.sel === "adv:" + k); });
+    if (!l.so) l.adv.forEach((a, k) => { s += ficha("adv:" + k, a.x, a.y, corAdv, a.n, o.editar && bp.sel === "adv:" + k, a.g); });
     l.at.forEach((a, k) => {
       const at = bpAtleta(a.id); if (!at) return;
-      s += ficha("at:" + k, a.x, a.y, corAt(T[a.f] || T.s), iniciais(at.nome), o.editar && bp.sel === "at:" + k);
+      s += ficha("at:" + k, a.x, a.y, corAt(T[a.f] || T.s), iniciais(at.nome), o.editar && bp.sel === "at:" + k, a.g);
       if (o.mini || (a.f === "b" && !a.d)) return; // na barreira, só as iniciais (os nomes se sobrepõem)
       const nome = (bpCurto(at.nome) + (a.d ? " · deitado" : "")).toUpperCase(), w = nome.length * 5.7 + 9, ry = a.d ? a.y * m - (fig ? 34 : 31) : a.y * m + (fig ? 18 : 16);
       s += '<g pointer-events="none"><rect x="' + (a.x * m - w / 2).toFixed(1) + '" y="' + ry.toFixed(1) + '" width="' + w.toFixed(1) + '" height="15" rx="3" fill="#000"/><text x="' + X(a.x) + '" y="' + (ry + 11.2).toFixed(1) + '" font-size="9.5" fill="#fff">' + esc(nome) + "</text></g>";
@@ -1813,12 +1813,13 @@ const DRAGON = (function () {
     const t = bpTitulo(l);
     q.innerHTML = '<div class="bp-titulo"><b>' + esc(t.t || l.n) + "</b><small>" + esc(t.s || t.tipo) + "</small></div>" + bpSvg(l, { claro: bpClaro(), topo: 76, editar: ehAdmin() });
   }
+  const bpGiroHtml = (l, a) => (l.fig ? '<label class="bp-giro">Girar<input type="range" min="-180" max="180" step="5" value="' + (a.g || 0) + '" data-bp-giro><output>' + (a.g || 0) + "°</output></label>" : "");
   function bpSelHtml(l) {
     const [tp, ix] = (bp.sel || "").split(":"), k = +ix;
     if (tp === "at" && l.at[k]) { const a = l.at[k], at = bpAtleta(a.id);
-      return '<div class="esc-ajuste"><b>' + esc(at.nome) + '</b><span class="bp-chips">' + Object.keys(BP_F).map((f) => '<button type="button" class="bp-chip' + (a.f === f ? " ativa" : "") + '" data-bp-f="' + f + '">' + BP_F[f][0] + "</button>").join("") + "</span>" +
+      return '<div class="esc-ajuste"><b>' + esc(at.nome) + '</b><span class="bp-chips">' + Object.keys(BP_F).map((f) => '<button type="button" class="bp-chip' + (a.f === f ? " ativa" : "") + '" data-bp-f="' + f + '">' + BP_F[f][0] + "</button>").join("") + "</span>" + bpGiroHtml(l, a) +
         '<span class="esc-ajuste-botoes">' + (a.f === "b" ? '<button type="button" class="botao contorno mini" data-bp-deitar>' + (a.d ? "Em pé" : "Deitado atrás da barreira") + "</button>" : "") + '<button type="button" class="botao contorno mini" data-bp-tirar>Tirar do lance</button></span></div>'; }
-    if (tp === "adv" && l.adv[k]) return '<div class="esc-ajuste"><b>Adversário</b><label>Número<input type="text" inputmode="numeric" maxlength="2" data-bp-num value="' + esc(l.adv[k].n) + '"></label><span class="esc-ajuste-botoes"><button type="button" class="botao contorno mini" data-bp-tirar>Tirar do lance</button></span></div>';
+    if (tp === "adv" && l.adv[k]) return '<div class="esc-ajuste"><b>Adversário</b><label>Número<input type="text" inputmode="numeric" maxlength="2" data-bp-num value="' + esc(l.adv[k].n) + '"></label>' + bpGiroHtml(l, l.adv[k]) + '<span class="esc-ajuste-botoes"><button type="button" class="botao contorno mini" data-bp-tirar>Tirar do lance</button></span></div>';
     if (tp === "seta" && l.setas[k]) { const t = l.setas[k];
       return '<div class="esc-ajuste"><b>Seta</b>' + bpCoresHtml(t.cor) + '<span class="esc-ajuste-botoes"><button type="button" class="botao contorno mini" data-bp-traco>' + (t.tr ? "Deixar contínua" : "Deixar tracejada") + '</button><button type="button" class="botao contorno mini" data-bp-reta>Deixar reta</button><button type="button" class="botao contorno mini" data-bp-tirar>Apagar seta</button></span><small class="suave">Arraste o ponto vermelho para curvar; os brancos mudam o início e o fim.</small></div>'; }
     return "";
@@ -1968,6 +1969,7 @@ const DRAGON = (function () {
     const [tp, ix] = (bp.sel || "").split(":"), k = +ix;
     if (el.id === "adv-bp-nome") { l.n = el.value; if (ev.type === "change") bpDesenhar(); else bpPintarCampo(); }
     else if (el.id === "adv-bp-video") { l.video = el.value.trim(); if (ev.type === "change") bpDesenhar(); }
+    else if (el.dataset.bpGiro != null) { const o = tp === "at" ? l.at[k] : tp === "adv" ? l.adv[k] : null; if (o) { o.g = +el.value || 0; if (el.nextElementSibling) el.nextElementSibling.textContent = o.g + "°"; bpPintarCampo(); } }
     else if (el.dataset.bpOpo != null) { l.so = el.checked ? 0 : 1; if (l.so && /^adv/.test(bp.sel || "")) bp.sel = null; bpDesenhar(); }
     else if (el.dataset.bpCamcor) { const v = el.dataset.bpCamcor, qn = v[0]; l.cam = l.cam || {}; l.cam[qn] = Object.assign({}, bpCam(l, qn)); l.cam[qn]["c" + v[1]] = el.value.toLowerCase(); if (ev.type === "change") bpDesenhar(); else bpPintarCampo(); }
     else if (el.dataset.bpEl) { l[el.dataset.bpEl] = el.checked ? 1 : 0; bpDesenhar(); }
