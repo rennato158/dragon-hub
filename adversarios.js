@@ -1277,16 +1277,15 @@ const DRAGON = (function () {
 
       /* campo */
       const fx = 348, fy = 112, fw = 520, fh = 556;
-      doc.setFillColor(...cor("#1d4a32")); doc.roundedRect(fx, fy, fw, fh, 14, 14, "F");
-      doc.setFillColor(...cor("#22553a")); for (let i = 0; i < 8; i += 2) doc.rect(fx + 14, fy + 14 + i * (fh - 28) / 8, fw - 28, (fh - 28) / 8, "F");
-      opaco(0.38); doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.4);
+      doc.setFillColor(...cor("#e9e9ec")); doc.roundedRect(fx, fy, fw, fh, 14, 14, "F"); // campo monocromático (cinza)
+      doc.setFillColor(...cor("#f2f2f4")); for (let i = 0; i < 8; i += 2) doc.rect(fx + 14, fy + 14 + i * (fh - 28) / 8, fw - 28, (fh - 28) / 8, "F");
+      doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.3);
       doc.rect(fx + 14, fy + 14, fw - 28, fh - 28, "S"); doc.line(fx + 14, fy + fh / 2, fx + fw - 14, fy + fh / 2); doc.circle(fx + fw / 2, fy + fh / 2, 46, "S");
       [[fy + 14, 1], [fy + fh - 14, -1]].forEach(([y, s]) => { doc.rect(fx + fw / 2 - 138, Math.min(y, y + s * 84), 276, 84, "S"); doc.rect(fx + fw / 2 - 66, Math.min(y, y + s * 30), 132, 30, "S"); });
-      opaco(1);
       const pos = posicoesDaFormacao(escal.f), R = 26, LW = 106, LH = 31;
       escal.t.forEach((id, i) => {
         const x = fx + pos[i].x * fw, y = fy + 10 + pos[i].y * (fh - 20), a = atletaDe(id);
-        if (!a) { opaco(0.35); doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.2); doc.circle(x, y + R, R - 2, "S"); opaco(1); return; }
+        if (!a) { doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.2); doc.circle(x, y + R, R - 2, "S"); return; }
         if (fotos[id]) doc.addImage(fotos[id], "PNG", x - R, y, R * 2, R * 2); else iniciaisPdf(a, x, y + R, R);
         doc.setFillColor(...cor("#141414")); doc.roundedRect(x - LW / 2, y + R * 2 - 6, LW, LH, 4, 4, "F");
         caber(a.nome.toUpperCase(), x, y + R * 2 + 8.500, LW - 10, { fonte: "Saira", tam: 13.5, cor: "#ffffff", alinhar: "center" });
