@@ -325,6 +325,55 @@
 .adv .esc-tec-foto.so-ver small { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #a3a3a3; }
 .adv .esc-tec-foto.so-ver b { font-family: var(--display); font-weight: 800; font-size: 18px; text-transform: uppercase; }
 .adv .camada.escalacao.clara .esc-formacao, .adv .camada.escalacao.clara .esc-tec-foto.so-ver small { color: #6b6b6b; }
+.adv .bolas .bp-corpo { grid-template-columns: 250px minmax(320px, 880px) minmax(220px, 270px); gap: 18px; }
+.adv .bolas .bp-lado { justify-items: stretch; text-align: left; gap: 6px; }
+.adv .bp-lado h3, .adv .bolas .esc-listas h3 { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: #ff8f7d; margin: 10px 0 2px; }
+.adv .bp-seg { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
+.adv .bp-seg.n3 { grid-template-columns: 1fr 1fr 1fr; }
+.adv .bp-seg button, .adv .bp-chip { min-height: 34px; padding: 5px 6px; border-radius: 8px; border: 1px solid #2a2a2a; background: #1b1b1b; color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: center; }
+.adv .bp-seg button.ativa, .adv .bp-chip.ativa { background: var(--accent); border-color: var(--accent); color: #fff; }
+.adv .bp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.adv .bp-chip { min-height: 30px; padding: 4px 10px; }
+.adv .bp-lado label.bp-marca { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: 0; text-transform: none; color: inherit; cursor: pointer; }
+.adv .bp-lado label.bp-marca input { width: 18px; min-height: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
+.adv .bp-cores { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adv .bp-cores button { width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #3a3a3a; cursor: pointer; }
+.adv .bp-cores button.auto { background: linear-gradient(135deg, #fff 0 50%, #141414 50% 100%); }
+.adv .bp-cores button.ativa { outline: 2px solid var(--accent); outline-offset: 2px; }
+.adv .bp-cores label { display: inline-flex !important; grid: none; width: auto !important; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #a3a3a3; flex: none !important; min-width: 0 !important; }
+.adv .bp-cores input[type=color] { width: 30px !important; min-height: 0 !important; height: 26px; padding: 0 !important; border: 1px solid #3a3a3a; border-radius: 6px; background: none; cursor: pointer; }
+.adv .bp-meio { display: grid; gap: 10px; align-content: start; }
+.adv .bp-quadro { position: relative; border-radius: 14px; border: 1px solid #2a2a2a; overflow: hidden; background: #181818; touch-action: none; user-select: none; -webkit-user-select: none; }
+.adv .bp-quadro svg { display: block; width: 100%; height: auto; }
+.adv .bp-quadro .bp-pega { cursor: grab; }
+.adv .bp-quadro.desenhando, .adv .bp-quadro.desenhando .bp-pega { cursor: crosshair; }
+.adv .bp-titulo { position: absolute; left: 16px; right: 16px; top: 10px; pointer-events: none; color: #fff; }
+.adv .bp-titulo b { display: block; font-family: var(--display); font-weight: 800; font-size: clamp(16px, 2.6vw, 26px); line-height: 1.05; text-transform: uppercase; }
+.adv .bp-titulo small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #a3a3a3; }
+.adv .bolas .esc-ajuste { margin-top: 0; }
+.adv .bolas .esc-ajuste label input { width: 56px; min-height: 30px; padding: 3px 8px; border-radius: 8px; border: 1px solid #2a2a2a; background: #1b1b1b; color: #fff; font: inherit; }
+.adv .bolas .esc-ajuste small { width: 100%; }
+.adv .bp-obs { width: 100%; min-height: 58px; padding: 9px 12px; border-radius: 10px; border: 1px solid #2a2a2a; background: #151515; color: #fff; font: inherit; font-size: 13.5px; resize: vertical; margin: 0; }
+.adv .bp-obs.ler { min-height: 0; color: #c4c4c4; }
+.adv .bp-vazio { padding: 30px 0 6px; text-align: center; }
+.adv .bp-novos { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 4px; }
+.adv .bp-lance { width: 100%; text-align: left; cursor: pointer; color: inherit; font: inherit; border-style: solid; }
+.adv .bp-lance.ativa { border-color: var(--accent); }
+.adv .bp-lance small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv .bp-mini { width: 66px; flex: none !important; border-radius: 6px; overflow: hidden; display: block !important; }
+.adv .bp-mini svg { display: block; width: 100%; height: auto; pointer-events: none; }
+.adv .bp-video { width: 100%; min-height: 38px; padding: 7px 10px; border-radius: 8px; border: 1px solid #2a2a2a; background: #1b1b1b; color: #fff; font: inherit; font-size: 13px; }
+.adv .bp-tipo { text-align: center; font-size: 14px; }
+.adv .bp-fecha { margin-top: 12px; width: 100%; justify-content: center; }
+.adv .camada.bolas.clara .bp-lado h3, .adv .camada.bolas.clara .esc-listas h3 { color: #c8281a; }
+.adv .camada.bolas.clara .bp-seg button, .adv .camada.bolas.clara .bp-chip, .adv .camada.bolas.clara .bp-obs, .adv .camada.bolas.clara .bp-video, .adv .camada.bolas.clara .esc-ajuste label input { background: #fff; border-color: #d0d0d6; color: #141414; }
+.adv .camada.bolas.clara .bp-seg button.ativa, .adv .camada.bolas.clara .bp-chip.ativa { background: var(--accent); border-color: var(--accent); color: #fff; }
+.adv .camada.bolas.clara .bp-quadro { border-color: #d6d6dc; background: #e9e9ec; }
+.adv .camada.bolas.clara .bp-titulo { color: #141414; }
+.adv .camada.bolas.clara .bp-titulo small, .adv .camada.bolas.clara .bp-cores label, .adv .camada.bolas.clara .bp-obs.ler { color: #6b6b6b; }
+.adv .camada.bolas.clara .bp-cores button, .adv .camada.bolas.clara .bp-cores input[type=color] { border-color: #c4c4cc; }
+.adv .camada.bolas.clara .bp-lance.ativa { border-color: var(--accent); }
+@media (max-width: 980px) { .adv .bolas .bp-corpo { grid-template-columns: 1fr; max-width: 640px; } }
 .adv .esc-tec-foto { display: flex; align-items: center; gap: 8px; width: 100%; }
 .adv .esc-tec-foto .avatar { width: 54px; height: 54px; background: #1b1b1b; border: 1px dashed #2a2a2a; flex: none; }
 .adv .esc-tec-foto label.botao { flex: 1; display: inline-flex; justify-content: center; width: auto; text-transform: none; letter-spacing: 0; font-size: 12px; color: #fff; text-align: center; }
