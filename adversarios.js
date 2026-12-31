@@ -600,6 +600,15 @@ const DRAGON = (function () {
   }
   /* ---------- foto do atleta no editor: link, colar, arquivo ---------- */
   const fotoEditor = { dados: "", removida: false, fonte: null, z: 1, x: 0, y: 0, modo: "foto", lado: "r", g: {} }; // lado: recorte na tela ("r" redondo, "q" quadrado); g: o recorte guardado de cada lado
+  const FUNDOS = [["#262626", "Escuro"], ["#ffffff", "Branco"], ["#e6e6e6", "Cinza claro"], ["#9a9a9a", "Cinza"], ["#c8281a", "Vermelho"]];
+  const fundoGuardado = () => { try { const c = localStorage.getItem("dragon-adv-fundo") || ""; return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : "#262626"; } catch (e) { return "#262626"; } };
+  const fundosHtml = (atual) => '<div class="foto-fundos" data-fundos><span>Fundo</span>' + FUNDOS.map(([c, n]) => '<button type="button" data-fundo="' + c + '" title="' + n + '" aria-label="Fundo ' + n.toLowerCase() + '" style="background:' + c + '"' + (c === atual ? ' class="ativa"' : "") + "></button>").join("") + '<label title="Outra cor">Outra<input type="color" value="' + atual + '" data-fundo-cor aria-label="Outra cor de fundo"></label></div>';
+  function ligarFundos(caixa, mudar) {
+    const d = caixa.querySelector("[data-fundos]"); if (!d) return;
+    const aplicar = (c) => { d.querySelectorAll("[data-fundo]").forEach((b) => b.classList.toggle("ativa", b.dataset.fundo === c)); d.querySelector("[data-fundo-cor]").value = c; try { localStorage.setItem("dragon-adv-fundo", c); } catch (e) {} mudar(c); };
+    d.addEventListener("click", (ev) => { const b = ev.target.closest("[data-fundo]"); if (b) aplicar(b.dataset.fundo); });
+    d.querySelector("[data-fundo-cor]").addEventListener("input", (ev) => aplicar(ev.target.value.toLowerCase()));
+  }
   const guardarLado = () => { fotoEditor.g[fotoEditor.lado] = { fonte: fotoEditor.fonte, z: fotoEditor.z, x: fotoEditor.x, y: fotoEditor.y, dados: fotoEditor.dados }; };
   function trocarLado(l) { guardarLado(); fotoEditor.lado = l; Object.assign(fotoEditor, fotoEditor.g[l] || { fonte: null, z: 1, x: 0, y: 0, dados: "" }); }
   // Campo de imagem do editor: link, colar, arquivo, Google, corte. prefixo "foto:" (atleta) ou "escudo:" (equipe/competição).
@@ -614,7 +623,7 @@ const DRAGON = (function () {
       '<button type="button" class="botao contorno mini" id="adv-foto-ajustar">' + IC_CORTE + "Ajustar corte</button>" +
       '<button type="button" class="botao contorno mini" id="adv-foto-remover">Remover</button></div><small id="adv-foto-aviso"></small>' +
       '<div class="foto-corte" id="adv-foto-corte" hidden>' + (prefixo === "foto:" ? '<div class="foto-corte-abas"><button type="button" data-lado="r" class="ativa"><b>Redondo</b><small>lista e ficha</small></button><button type="button" data-lado="q"><b>Quadrado</b><small>escalação</small></button></div>' : "") + '<canvas id="adv-foto-corte-tela" width="480" height="480" aria-label="Arraste para posicionar a imagem"></canvas>' +
-      '<div class="foto-corte-controles"><span>Zoom</span><input type="range" id="adv-foto-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom da imagem"><button type="button" class="botao mini" id="adv-foto-corte-ok">Concluir corte</button></div></div></div></div>';
+      (prefixo === "foto:" ? fundosHtml(fundoGuardado()) : "") + '<div class="foto-corte-controles"><span>Zoom</span><input type="range" id="adv-foto-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom da imagem"><button type="button" class="botao mini" id="adv-foto-corte-ok">Concluir corte</button></div></div></div></div>';
   }
   // Posição inicial: foto de atleta cobre o quadro (rosto no topo); escudo cabe inteiro no quadro.
   function posicaoInicial(centralizar) {
@@ -640,7 +649,7 @@ const DRAGON = (function () {
     const prender = (p, d) => (d <= lado ? (lado - d) / 2 / lado : Math.min(0, Math.max((lado - d) / lado, p)));
     fotoEditor.x = prender(fotoEditor.x, dw); fotoEditor.y = prender(fotoEditor.y, dh);
     if (fotoEditor.modo === "escudo" || fotoEditor.lado === "q") ctx.clearRect(0, 0, lado, lado); // escudo e recorte quadrado: fundo transparente
-    else { ctx.fillStyle = "#262626"; ctx.fillRect(0, 0, lado, lado); }
+    else { ctx.fillStyle = fotoEditor.fundo || "#262626"; ctx.fillRect(0, 0, lado, lado); }
     ctx.drawImage(img, fotoEditor.x * lado, fotoEditor.y * lado, dw, dh);
   }
   function fotoFinal() {
@@ -656,11 +665,12 @@ const DRAGON = (function () {
   }
   function ligarFoto(caixa, buscar) {
     const campo = caixa.querySelector("[data-imagem]"); if (!campo) return;
-    Object.assign(fotoEditor, { dados: "", removida: false, fonte: null, z: 1, x: 0, y: 0, lado: "r", g: {}, modo: campo.dataset.prefixo === "escudo:" ? "escudo" : "foto" });
+    Object.assign(fotoEditor, { dados: "", removida: false, fonte: null, z: 1, x: 0, y: 0, lado: "r", g: {}, fundo: fundoGuardado(), modo: campo.dataset.prefixo === "escudo:" ? "escudo" : "foto" });
     const previa = $("#adv-foto-previa"), aviso = $("#adv-foto-aviso"), corte = $("#adv-foto-corte"), tela2 = $("#adv-foto-corte-tela"), zoom = $("#adv-foto-zoom");
     const mostrar = (src, msg) => { previa.querySelectorAll("img").forEach((i) => i.remove()); if (src) previa.insertAdjacentHTML("afterbegin", '<img alt="" src="' + esc(src) + '">'); aviso.textContent = msg || ""; };
     const atualizar = () => { desenharCorte(tela2); try { fotoEditor.dados = fotoFinal(); if (fotoEditor.lado === "q") aviso.textContent = "Recorte quadrado (escalação): arraste a imagem e use o zoom."; else mostrar(fotoEditor.dados, "Arraste a imagem e use o zoom para acertar o corte."); } catch (e) { fotoEditor.dados = ""; aviso.textContent = "O site dessa imagem não permite recortar. Copie a imagem e use Colar imagem."; } };
-    const marcarLado = () => { corte.querySelectorAll("[data-lado]").forEach((b) => b.classList.toggle("ativa", b.dataset.lado === fotoEditor.lado)); tela2.classList.toggle("redondo", fotoEditor.modo === "foto" && fotoEditor.lado === "r"); tela2.classList.toggle("quadrado", fotoEditor.lado === "q"); };
+    const marcarLado = () => { corte.querySelectorAll("[data-lado]").forEach((b) => b.classList.toggle("ativa", b.dataset.lado === fotoEditor.lado)); tela2.classList.toggle("redondo", fotoEditor.modo === "foto" && fotoEditor.lado === "r"); tela2.classList.toggle("quadrado", fotoEditor.lado === "q"); const fd = corte.querySelector("[data-fundos]"); if (fd) fd.hidden = fotoEditor.lado === "q"; };
+    ligarFundos(corte, (c) => { fotoEditor.fundo = c; if (fotoEditor.fonte && fotoEditor.lado === "r") atualizar(); });
     const abrirCorte = () => { marcarLado(); zoom.value = fotoEditor.z; corte.hidden = false; atualizar(); };
     // soEste: a imagem vale só para o recorte na tela (ao reajustar uma foto já guardada); sem ele, a imagem nova entra nos dois recortes
     const usarImagem = async (fonte, centralizar, soEste) => {
@@ -1454,10 +1464,10 @@ const DRAGON = (function () {
   const LIMITE_DOC = 980000; // o documento de fotos da equipe precisa caber em 1 MB
   const lerArquivo = (arq) => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => falha(new Error("não foi possível ler " + arq.name)); r.readAsDataURL(arq); });
   // Recorta em quadrado a partir do topo (rosto e busto) e reduz. Quadrada mantém o fundo transparente.
-  function recortarFoto(im, lado, qualidade, quadrada) {
+  function recortarFoto(im, lado, qualidade, quadrada, fundo) {
     const c = document.createElement("canvas"); c.width = c.height = lado; const x = c.getContext("2d");
     const k = lado / Math.min(im.naturalWidth, im.naturalHeight);
-    if (!quadrada) { x.fillStyle = "#262626"; x.fillRect(0, 0, lado, lado); }
+    if (!quadrada) { x.fillStyle = fundo || "#262626"; x.fillRect(0, 0, lado, lado); }
     x.drawImage(im, (lado - im.naturalWidth * k) / 2, 0, im.naturalWidth * k, im.naturalHeight * k);
     if (!quadrada) return c.toDataURL("image/jpeg", qualidade);
     const webp = c.toDataURL("image/webp", qualidade);
@@ -1482,12 +1492,13 @@ const DRAGON = (function () {
       '<fieldset class="fotos-tipo"><legend>Recorte</legend>' +
       '<label><input type="radio" name="adv-fotos-tipo" value="r" checked><span><b>Redondo</b> — lista do elenco e ficha do atleta</span></label>' +
       '<label><input type="radio" name="adv-fotos-tipo" value="q"><span><b>Quadrado</b> — provável escalação (mantém fundo transparente)</span></label>' +
-      '<label><input type="radio" name="adv-fotos-tipo" value="rq"><span><b>Os dois</b> — a mesma foto nos dois recortes</span></label></fieldset>' +
+      '<label><input type="radio" name="adv-fotos-tipo" value="rq"><span><b>Os dois</b> — a mesma foto nos dois recortes</span></label>' + fundosHtml(fundoGuardado()) + '<small class="suave">O fundo vale para o recorte redondo, em fotos com fundo transparente.</small></fieldset>' +
       '<div class="editor-rodape" style="justify-content:flex-start"><label class="botao" for="adv-fotos-arquivos">Escolher fotos<input type="file" id="adv-fotos-arquivos" accept="image/*" multiple hidden></label><span class="suave" id="adv-fotos-conta"></span></div>' +
       '<div class="fotos-lista" id="adv-fotos-lista" hidden></div>' +
       '<p class="entrada-erro" id="adv-editor-erro" role="alert"></p><div class="editor-rodape"><button type="button" class="botao contorno" id="adv-editor-cancelar">Fechar</button><button type="submit" class="botao" id="adv-editor-salvar" disabled>Importar</button></div></form>';
     const erro = $("#adv-editor-erro"), botao = $("#adv-editor-salvar"), caixaLista = $("#adv-fotos-lista"), conta = $("#adv-fotos-conta");
-    let itens = []; // { arq, im, src, atletaId }
+    let itens = [], fundo = fundoGuardado(); // itens: { arq, im, src, atletaId }
+    ligarFundos(caixa, (c) => { fundo = c; });
     const opcoes = (sel) => '<option value="">— não importar —</option>' + lista.map((a) => '<option value="' + esc(a.id) + '"' + (a.id === sel ? " selected" : "") + ">" + esc(a.nome) + "</option>").join("");
     const pintar = () => {
       caixaLista.hidden = !itens.length;
@@ -1529,7 +1540,7 @@ const DRAGON = (function () {
           const base = JSON.parse(JSON.stringify(pacote.fotos)); let coube = false, novas;
           for (const [lado, q] of quadrada ? [[400, 0.86], [320, 0.8], [260, 0.72]] : [[480, 0.82], [400, 0.72], [320, 0.62]]) { // encolhe até o documento caber
             pacote.fotos = Object.assign({}, base); novas = [];
-            for (const [id, it] of porAtleta) { const a = lista.find((x) => x.id === id), k = DRAGON.slug(a.nome) + "-" + Date.now().toString(36); pacote.fotos[k] = recortarFoto(it.im, lado, q, quadrada); novas.push([a, quadrada ? "Imagem quadrada" : "Imagem", prefixo + k]); }
+            for (const [id, it] of porAtleta) { const a = lista.find((x) => x.id === id), k = DRAGON.slug(a.nome) + "-" + Date.now().toString(36); pacote.fotos[k] = recortarFoto(it.im, lado, q, quadrada, fundo); novas.push([a, quadrada ? "Imagem quadrada" : "Imagem", prefixo + k]); }
             if (JSON.stringify(pacote).length <= LIMITE_DOC) { coube = true; break; }
           }
           if (!coube) throw new Error("as fotos " + (quadrada ? "quadradas" : "redondas") + " desta equipe passam do limite de 1 MB. Envie menos fotos por vez ou arquivos menores.");
