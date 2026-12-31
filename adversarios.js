@@ -1194,6 +1194,9 @@ const DRAGON = (function () {
   // Na escalação vale a foto de recorte quadrado; sem ela, a redonda.
   const fotoEscalHtml = (a) => /^fotoq:/.test(a.imagemQuadrada || "") ? '<span class="avatar quadrada">' + esc(iniciais(a.nome)) + '<img alt="" hidden data-foto="' + esc(a.imagemQuadrada.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(a.equipe)) + '"></span>' : avatar(a, 160);
   const pacoteEscalacao = () => JSON.stringify({ f: escal.f, t: escal.t, p: escal.p, d: escal.d, tec: escal.tec, tf: escal.tf, xy: escal.xy, z: escal.z });
+  // A tela segue o tema do app (claro ou escuro); o PDF sai sempre na versão clara.
+  const temaEscalacao = () => { const c = $("#adv-escalacao"), t = window.DragonTema ? window.DragonTema.atual() : "dark"; if (c) c.classList.toggle("clara", t === "light"); };
+  const IC_TEMA = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/></svg>';
   function abrirEscalacao(equipeId) {
     const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe) return;
     escal.equipe = equipe; escal.lista = atletasDa(equipe); lerEscalacao(equipe);
@@ -1203,7 +1206,7 @@ const DRAGON = (function () {
       $("#adv-camadas").appendChild(c);
       c.addEventListener("click", cliqueEscalacao); c.addEventListener("pointerdown", arrastarEscalacao); c.addEventListener("input", digitouEscalacao); c.addEventListener("change", digitouEscalacao);
     }
-    desenharEscalacao(); fecharCamadas(); c.classList.add("aberta");
+    temaEscalacao(); desenharEscalacao(); fecharCamadas(); c.classList.add("aberta");
   }
   function desenharEscalacao() {
     const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaEscalacao();
@@ -1212,7 +1215,7 @@ const DRAGON = (function () {
         (a ? fotoEscalHtml(a) : '<span class="avatar">+</span>') + '<span class="esc-rotulo"><b>' + esc(a ? a.nome : i === 0 ? "Goleiro" : "Escolher") + "</b>" + (a ? "<small>" + esc(linhaEscal(a)) + (midia(a.video) ? " · ▶" : "") + "</small>" : "") + "</span></button>"; };
     const cartao = (id, k) => { const a = atletaDe(id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + "</b><small>" + esc([a.funcao, linhaEscal(a)].filter(Boolean).join(" · ")) + '</small></span><button type="button" class="icone" data-tirar-p="' + k + '" aria-label="Tirar">×</button></div>'; };
     const duvida = (x, k) => { const a = atletaDe(x.id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + '</b><input type="text" data-motivo="' + k + '" value="' + esc(x.m) + '" placeholder="Motivo (lesão, suspensão, dúvida…)" maxlength="60"></span><button type="button" class="icone" data-tirar-d="' + k + '" aria-label="Tirar">×</button></div>'; };
-    c.innerHTML = "<header><b>Provável escalação — " + esc(e.nome) + '</b><button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
+    c.innerHTML = "<header><b>Provável escalação — " + esc(e.nome) + '</b><button type="button" class="icone esc-tema" data-esc-tema title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro">' + IC_TEMA + '</button><button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
       '<div class="esc-corpo"><aside class="esc-lado"><span class="escudo">' + arte(e.imagem, e.nome, 300) + '</span><h2 class="titulo">' + esc(e.nome) + '</h2><p class="suave">' + esc(e.competicao) + "</p>" +
       '<label>Formação<select id="adv-esc-formacao">' + Object.keys(FORMACOES).map((f) => "<option" + (f === escal.f ? " selected" : "") + ">" + f + "</option>").join("") + "</select></label>" +
       '<label>Técnico<input type="text" id="adv-esc-tecnico" value="' + esc(escal.tec) + '" placeholder="Nome do técnico" maxlength="40"></label>' +
@@ -1307,7 +1310,8 @@ const DRAGON = (function () {
   function cliqueEscalacao(ev) {
     const q = (s) => ev.target.closest(s);
     if (escal.arrastou) { ev.preventDefault(); return; }
-    if (q("[data-vaga]")) { const i = +q("[data-vaga]").dataset.vaga; if (escal.t[i]) { escal.sel = escal.sel === i ? null : i; desenharEscalacao(); } else escolherAtleta({ tipo: "t", i }); }
+    if (q("[data-esc-tema]")) { if (window.DragonTema) window.DragonTema.alternar(); temaEscalacao(); }
+    else if (q("[data-vaga]")) { const i = +q("[data-vaga]").dataset.vaga; if (escal.t[i]) { escal.sel = escal.sel === i ? null : i; desenharEscalacao(); } else escolherAtleta({ tipo: "t", i }); }
     else if (q("[data-trocar]")) { if (escal.sel != null) escolherAtleta({ tipo: "t", i: escal.sel }); }
     else if (q("[data-original]")) { delete escal.xy[escal.sel]; delete escal.z[escal.sel]; desenharEscalacao(); }
     else if (q("[data-pronto]")) { escal.sel = null; desenharEscalacao(); }
