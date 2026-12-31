@@ -104,7 +104,7 @@ const DRAGON = (function () {
         pe: c("Pé dominante", "Pé"), caracteristicas: c("Características"), analise: c("Análise Individual", "Características Individuais"),
         forte: c("Ponto forte", "Pontos Fortes"), vulneravel: c("Ponto vulnerável", "Pontos Vulneráveis"),
         ogol: c("Histórico (site oGol)", "Histórico", "oGol"), video: c("Video", "Vídeo"), sofa: c("SofaScore"),
-        imagem: c("Imagem", "Foto"), ordem: parseFloat(c("Ordem")) || ordemDa(funcao), linha: i,
+        imagem: c("Imagem", "Foto"), imagemQuadrada: c("Imagem quadrada"), ordem: parseFloat(c("Ordem")) || ordemDa(funcao), linha: i,
       };
     }).filter((a) => a.nome && a.equipe);
 
@@ -416,7 +416,7 @@ const DRAGON = (function () {
       '<div class="heroi"><span class="escudo">' + arte(equipe.imagem, equipe.nome, 300) + '</span><h1 class="titulo">' + esc(equipe.nome) + "</h1><p>" + esc(equipe.competicao) + "</p>" + (ehAdmin() ? '<button type="button" class="botao contorno mini" data-acao="editar-equipe" data-id="' + esc(equipe.id) + '">' + IC_LAPIS + "Editar equipe</button>" : "") + "</div>" +
       (rel || pre || lista.length ? '<div class="acoes">' + acao(rel, "Relatório do adversário", IC_DOC, true) + acao(pre, "Análise do adversário", IC_VIDEO, !rel) + (lista.length ? '<button type="button" class="botao contorno" data-escalacao="' + esc(equipe.id) + '">' + IC_CAMPO + "Provável escalação</button>" : "") + "</div>" : "") +
       (lista.length ? numeros(lista) : "") +
-      ((filtros || ehAdmin()) ? '<div class="linha-elenco">' + filtros + (ehAdmin() ? '<button type="button" class="botao contorno mini incluir-atleta" data-incluir="' + esc(equipe.id) + '">' + IC_MAIS + "Incluir atleta</button>" : "") + "</div>" : "") +
+      ((filtros || ehAdmin()) ? '<div class="linha-elenco">' + filtros + (ehAdmin() ? (lista.length ? '<button type="button" class="botao contorno mini" data-fotos="' + esc(equipe.id) + '">' + IC_ARQUIVO + "Importar fotos</button>" : "") + '<button type="button" class="botao contorno mini incluir-atleta" data-incluir="' + esc(equipe.id) + '">' + IC_MAIS + "Incluir atleta</button>" : "") + "</div>" : "") +
       (lista.length ? '<div id="adv-elenco">' + htmlElenco(equipe, lista, atletaId) + "</div>" : '<div class="vazio so-celular">O elenco desta equipe ainda não foi cadastrado.</div>') +
       '</section><section class="col-ficha">' + htmlFicha(equipe, lista, a) + "</section></div>";
     window.scrollTo(0, 0);
@@ -988,8 +988,9 @@ const DRAGON = (function () {
 
   /* ---------- eventos ---------- */
   document.addEventListener("click", (ev) => {
-    const el = ev.target.closest("[data-abrir],[data-tocar],[data-fechar],[data-editar],[data-incluir],[data-acao],[data-escalacao]");
+    const el = ev.target.closest("[data-abrir],[data-tocar],[data-fechar],[data-editar],[data-incluir],[data-acao],[data-escalacao],[data-fotos]");
     if (!el) return;
+    if (el.dataset.fotos) { importarFotos(el.dataset.fotos); return; }
     if (el.dataset.escalacao) { abrirEscalacao(el.dataset.escalacao); return; }
     if (el.dataset.editar) { abrirEditor(el.dataset.editar); return; }
     if (el.dataset.acao) {
@@ -1125,6 +1126,8 @@ const DRAGON = (function () {
     escal.d = (g.d || []).filter((x) => x && atletaDe(x.id)).map((x) => ({ id: x.id, m: String(x.m || "") }));
     escal.tec = String(g.tec || "");
   }
+  // Na escalação vale a foto de recorte quadrado; sem ela, a redonda.
+  const fotoEscalHtml = (a) => /^fotoq:/.test(a.imagemQuadrada || "") ? '<span class="avatar quadrada">' + esc(iniciais(a.nome)) + '<img alt="" hidden data-foto="' + esc(a.imagemQuadrada.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(a.equipe)) + '"></span>' : avatar(a, 160);
   const pacoteEscalacao = () => JSON.stringify({ f: escal.f, t: escal.t, p: escal.p, d: escal.d, tec: escal.tec });
   function abrirEscalacao(equipeId) {
     const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe) return;
@@ -1141,7 +1144,7 @@ const DRAGON = (function () {
     const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaFormacao(escal.f);
     const vaga = (id, i) => { const a = atletaDe(id);
       return '<button type="button" class="esc-vaga' + (a ? "" : " vazia") + '" style="left:' + (pos[i].x * 100).toFixed(2) + "%;top:" + (pos[i].y * 100).toFixed(2) + '%" data-vaga="' + i + '">' +
-        (a ? avatar(a, 160) : '<span class="avatar">+</span>') + '<span class="esc-rotulo"><b>' + esc(a ? a.nome : i === 0 ? "Goleiro" : "Escolher") + "</b>" + (a ? "<small>" + esc(linhaEscal(a)) + (midia(a.video) ? " · ▶" : "") + "</small>" : "") + "</span></button>"; };
+        (a ? fotoEscalHtml(a) : '<span class="avatar">+</span>') + '<span class="esc-rotulo"><b>' + esc(a ? a.nome : i === 0 ? "Goleiro" : "Escolher") + "</b>" + (a ? "<small>" + esc(linhaEscal(a)) + (midia(a.video) ? " · ▶" : "") + "</small>" : "") + "</span></button>"; };
     const cartao = (id, k) => { const a = atletaDe(id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + "</b><small>" + esc([a.funcao, linhaEscal(a)].filter(Boolean).join(" · ")) + '</small></span><button type="button" class="icone" data-tirar-p="' + k + '" aria-label="Tirar">×</button></div>'; };
     const duvida = (x, k) => { const a = atletaDe(x.id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + '</b><input type="text" data-motivo="' + k + '" value="' + esc(x.m) + '" placeholder="Motivo (lesão, suspensão, dúvida…)" maxlength="60"></span><button type="button" class="icone" data-tirar-d="' + k + '" aria-label="Tirar">×</button></div>'; };
     c.innerHTML = "<header><b>Provável escalação — " + esc(e.nome) + '</b><button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
@@ -1219,12 +1222,17 @@ const DRAGON = (function () {
       if (modo === "cobrir") {
         x.beginPath(); x.arc(lado / 2, lado / 2, lado / 2, 0, Math.PI * 2); x.clip(); x.fillStyle = "#262626"; x.fillRect(0, 0, lado, lado);
         const k = lado / Math.min(im.naturalWidth, im.naturalHeight); x.drawImage(im, (lado - im.naturalWidth * k) / 2, 0, im.naturalWidth * k, im.naturalHeight * k);
+      } else if (modo === "quadrado") { const k = lado / Math.min(im.naturalWidth, im.naturalHeight); x.drawImage(im, (lado - im.naturalWidth * k) / 2, 0, im.naturalWidth * k, im.naturalHeight * k);
       } else { const k = lado / Math.max(im.naturalWidth, im.naturalHeight); x.drawImage(im, (lado - im.naturalWidth * k) / 2, (lado - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
       return c.toDataURL("image/png");
     } catch (e) { return null; } // imagem de outro site sem permissão de leitura
   }
   const docDeFotos = (nome) => (fotosPorElenco[nome] = fotosPorElenco[nome] || DRAGON.lerDoc(nome, true).then((d) => (d && d.fotos) || {}).catch(() => { delete fotosPorElenco[nome]; return {}; }));
   async function fotoDoAtleta(a, lado) {
+    if (/^fotoq:/.test(a.imagemQuadrada || "")) { const f = await docDeFotos("fotosq-" + DRAGON.slug(a.equipe)), q = await quadro(f[a.imagemQuadrada.slice(6)], lado, "quadrado"); if (q) return { src: q, quadrada: true }; }
+    const r = await fotoRedonda(a, lado); return r ? { src: r, quadrada: false } : null;
+  }
+  async function fotoRedonda(a, lado) {
     if (/^foto:/.test(a.imagem || "")) { const f = await docDeFotos("fotos-" + DRAGON.slug(a.equipe)); return quadro(f[a.imagem.slice(5)], lado, "cobrir"); }
     return quadro(DRAGON.imagem(a.imagem, 300), lado, "cobrir");
   }
@@ -1286,7 +1294,7 @@ const DRAGON = (function () {
       escal.t.forEach((id, i) => {
         const x = fx + pos[i].x * fw, y = fy + 10 + pos[i].y * (fh - 20), a = atletaDe(id);
         if (!a) { doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.2); doc.circle(x, y + R, R - 2, "S"); return; }
-        if (fotos[id]) doc.addImage(fotos[id], "PNG", x - R, y, R * 2, R * 2); else iniciaisPdf(a, x, y + R, R);
+        if (fotos[id]) { const q = fotos[id].quadrada ? 5 : 0; doc.addImage(fotos[id].src, "PNG", x - R - q, y - q * 1.6, (R + q) * 2, (R + q) * 2); } else iniciaisPdf(a, x, y + R, R);
         doc.setFillColor(...cor("#141414")); doc.roundedRect(x - LW / 2, y + R * 2 - 6, LW, LH, 4, 4, "F");
         caber(a.nome.toUpperCase(), x, y + R * 2 + 8.500, LW - 10, { fonte: "Saira", tam: 13.5, cor: "#ffffff", alinhar: "center" });
         texto(linhaEscal(a), x, y + R * 2 + 19.500, { tam: 7.5, cor: "#c4c4c4", alinhar: "center" });
@@ -1301,7 +1309,7 @@ const DRAGON = (function () {
       escal.p.slice(0, 8).forEach((id, k) => {
         const a = atletaDe(id), cw = (rw - 10) / 2, x = rx + (k % 2) * (cw + 10), cy = y + Math.floor(k / 2) * 66;
         doc.setFillColor(...cor("#f4f4f6")); doc.setDrawColor(...cor("#dcdce2")); doc.setLineWidth(0.8); doc.roundedRect(x, cy, cw, 58, 8, 8, "FD");
-        if (fotos[id]) doc.addImage(fotos[id], "PNG", x + 7, cy + 7, 44, 44); else iniciaisPdf(a, x + 29, cy + 29, 22);
+        if (fotos[id]) doc.addImage(fotos[id].src, "PNG", x + 7, cy + 7, 44, 44); else iniciaisPdf(a, x + 29, cy + 29, 22);
         caber(a.nome.toUpperCase(), x + 58, cy + 23, cw - 66, { fonte: "Saira", tam: 15 });
         texto(a.funcao, x + 58, cy + 35, { tam: 8.5, cor: "#6b6b6b" });
         caber([a.estatura, a.idade ? a.idade + " anos" : ""].filter(Boolean).join(" – "), x + 58, cy + 46, cw - 66, { tam: 8.5, cor: "#6b6b6b" });
@@ -1313,7 +1321,7 @@ const DRAGON = (function () {
       if (!escal.d.length) texto("Nenhuma dúvida ou ausência registrada.", rx, y + 14, { tam: 11, cor: "#6b6b6b" });
       escal.d.slice(0, 8).forEach((d) => {
         const a = atletaDe(d.id); if (y > 630) return;
-        if (fotos[d.id]) doc.addImage(fotos[d.id], "PNG", rx, y, 30, 30); else iniciaisPdf(a, rx + 15, y + 15, 15);
+        if (fotos[d.id]) doc.addImage(fotos[d.id].src, "PNG", rx, y, 30, 30); else iniciaisPdf(a, rx + 15, y + 15, 15);
         caber(a.nome.toUpperCase(), rx + 38, y + 14, 130, { fonte: "Saira", tam: 14 });
         texto(a.funcao, rx + 38, y + 25, { tam: 8, cor: "#6b6b6b" });
         if (d.m) caber(d.m, rx + rw, y + 19, 150, { tam: 10, cor: "#3a3a3a", alinhar: "right" });
@@ -1325,6 +1333,105 @@ const DRAGON = (function () {
       doc.save("escalacao-" + DRAGON.slug(e.nome) + ".pdf");
     } catch (x) { erro.textContent = "Não foi possível gerar o PDF: " + (x.message || x); }
     b.disabled = false; b.innerHTML = rotulo;
+  }
+
+  /* ---------- importar fotos em massa (só administradores) ----------
+     Vários arquivos de uma vez; cada arquivo é ligado ao atleta pelo nome do arquivo (ex.: "João Felipe.png").
+     Dois recortes: redondo (lista e ficha; documento fotos-<elenco>, coluna "Imagem") e
+     quadrado (provável escalação; documento fotosq-<elenco>, coluna "Imagem quadrada"). */
+  const LIMITE_DOC = 980000; // o documento de fotos da equipe precisa caber em 1 MB
+  const lerArquivo = (arq) => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => falha(new Error("não foi possível ler " + arq.name)); r.readAsDataURL(arq); });
+  // Recorta em quadrado a partir do topo (rosto e busto) e reduz. Quadrada mantém o fundo transparente.
+  function recortarFoto(im, lado, qualidade, quadrada) {
+    const c = document.createElement("canvas"); c.width = c.height = lado; const x = c.getContext("2d");
+    const k = lado / Math.min(im.naturalWidth, im.naturalHeight);
+    if (!quadrada) { x.fillStyle = "#262626"; x.fillRect(0, 0, lado, lado); }
+    x.drawImage(im, (lado - im.naturalWidth * k) / 2, 0, im.naturalWidth * k, im.naturalHeight * k);
+    if (!quadrada) return c.toDataURL("image/jpeg", qualidade);
+    const webp = c.toDataURL("image/webp", qualidade);
+    return /^data:image\/webp/.test(webp) ? webp : c.toDataURL("image/png");
+  }
+  const nomeDoArquivo = (n) => DRAGON.chave(String(n).replace(/\.[a-z0-9]+$/i, "").replace(/^\d+[\s._-]+/, ""));
+  // Acha o atleta pelo nome do arquivo: igual; depois, todas as palavras do nome do atleta dentro do nome do arquivo (ou o contrário).
+  function atletaDoArquivo(nome, lista) {
+    const k = nomeDoArquivo(nome); if (!k) return null;
+    const igual = lista.find((a) => DRAGON.chave(a.nome) === k); if (igual) return igual;
+    const palavras = k.split(" ");
+    const cabem = lista.filter((a) => { const p = DRAGON.chave(a.nome).split(" "); return p.every((w) => palavras.includes(w)) || palavras.every((w) => p.includes(w)); });
+    return cabem.length === 1 ? cabem[0] : null;
+  }
+  function importarFotos(equipeId) {
+    const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe || !ehAdmin()) return;
+    const lista = atletasDa(equipe);
+    let caixa = $("#adv-editor");
+    if (!caixa) { caixa = document.createElement("dialog"); caixa.id = "adv-editor"; caixa.className = "editor"; $("#adv-camadas").appendChild(caixa); }
+    caixa.innerHTML = '<form method="dialog" id="adv-form-editor" autocomplete="off"><h2 class="titulo">Importar fotos — ' + esc(equipe.nome) + "</h2>" +
+      '<p class="suave">Escolha várias fotos de uma vez. O app liga cada arquivo ao atleta pelo nome do arquivo (ex.: <b>João Felipe.png</b>); o que não achar, você indica na lista.</p>' +
+      '<fieldset class="fotos-tipo"><legend>Recorte</legend>' +
+      '<label><input type="radio" name="adv-fotos-tipo" value="r" checked><span><b>Redondo</b> — lista do elenco e ficha do atleta</span></label>' +
+      '<label><input type="radio" name="adv-fotos-tipo" value="q"><span><b>Quadrado</b> — provável escalação (mantém fundo transparente)</span></label>' +
+      '<label><input type="radio" name="adv-fotos-tipo" value="rq"><span><b>Os dois</b> — a mesma foto nos dois recortes</span></label></fieldset>' +
+      '<div class="editor-rodape" style="justify-content:flex-start"><label class="botao" for="adv-fotos-arquivos">Escolher fotos<input type="file" id="adv-fotos-arquivos" accept="image/*" multiple hidden></label><span class="suave" id="adv-fotos-conta"></span></div>' +
+      '<div class="fotos-lista" id="adv-fotos-lista" hidden></div>' +
+      '<p class="entrada-erro" id="adv-editor-erro" role="alert"></p><div class="editor-rodape"><button type="button" class="botao contorno" id="adv-editor-cancelar">Fechar</button><button type="submit" class="botao" id="adv-editor-salvar" disabled>Importar</button></div></form>';
+    const erro = $("#adv-editor-erro"), botao = $("#adv-editor-salvar"), caixaLista = $("#adv-fotos-lista"), conta = $("#adv-fotos-conta");
+    let itens = []; // { arq, im, src, atletaId }
+    const opcoes = (sel) => '<option value="">— não importar —</option>' + lista.map((a) => '<option value="' + esc(a.id) + '"' + (a.id === sel ? " selected" : "") + ">" + esc(a.nome) + "</option>").join("");
+    const pintar = () => {
+      caixaLista.hidden = !itens.length;
+      caixaLista.innerHTML = itens.map((it, i) => '<div class="fotos-item' + (it.atletaId ? "" : " sem") + '"><img alt="" src="' + it.src + '"><span>' + esc(it.arq.name) + '</span><select data-item="' + i + '" aria-label="Atleta desta foto">' + opcoes(it.atletaId) + "</select></div>").join("");
+      const n = itens.filter((it) => it.atletaId).length;
+      conta.textContent = itens.length ? plural(n, "foto ligada", "fotos ligadas") + " de " + itens.length : "";
+      botao.disabled = !n;
+    };
+    $("#adv-editor-cancelar").onclick = () => caixa.close();
+    caixaLista.onchange = (ev) => { const s = ev.target.closest("select[data-item]"); if (!s) return; itens[+s.dataset.item].atletaId = s.value; pintar(); };
+    $("#adv-fotos-arquivos").onchange = async (ev) => {
+      const arquivos = [...ev.target.files]; ev.target.value = ""; if (!arquivos.length) return;
+      erro.textContent = ""; conta.textContent = "Lendo as fotos…";
+      const usados = new Set(itens.map((it) => it.atletaId).filter(Boolean)), falhas = [];
+      for (const arq of arquivos) {
+        try {
+          const src = await lerArquivo(arq), im = await imagemPdf(src); if (!im) throw new Error("imagem inválida");
+          const a = atletaDoArquivo(arq.name, lista), id = a && !usados.has(a.id) ? a.id : ""; if (id) usados.add(id);
+          itens.push({ arq, im, src, atletaId: id });
+        } catch (e) { falhas.push(arq.name); }
+      }
+      itens.sort((x, y) => (x.atletaId ? 1 : 0) - (y.atletaId ? 1 : 0)); // as sem atleta ficam no topo
+      if (falhas.length) erro.textContent = "Não foi possível ler: " + falhas.join(", ") + ".";
+      pintar();
+    };
+    $("#adv-form-editor").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const tipo = (caixa.querySelector('input[name="adv-fotos-tipo"]:checked') || {}).value || "r";
+      const porAtleta = new Map(); itens.forEach((it) => { if (it.atletaId) porAtleta.set(it.atletaId, it); }); // repetido: vale a última foto
+      if (!porAtleta.size) return;
+      erro.textContent = ""; botao.disabled = true; botao.textContent = "Importando…";
+      try {
+        const elenco = DRAGON.slug(equipe.elenco), mudancas = []; // [atleta, coluna, valor]
+        const gravar = async (quadrada) => {
+          const doc = (quadrada ? "fotosq-" : "fotos-") + elenco, prefixo = quadrada ? "fotoq:" : "foto:", atual = (a) => (quadrada ? a.imagemQuadrada : a.imagem) || "";
+          let pacote; try { pacote = await DRAGON.lerDoc(doc, true); } catch (e) { pacote = {}; }
+          pacote.fotos = pacote.fotos || {};
+          for (const [id] of porAtleta) { const a = lista.find((x) => x.id === id), v = atual(a); if (v.startsWith(prefixo)) delete pacote.fotos[v.slice(prefixo.length)]; }
+          const base = JSON.parse(JSON.stringify(pacote.fotos)); let coube = false, novas;
+          for (const [lado, q] of quadrada ? [[400, 0.86], [320, 0.8], [260, 0.72]] : [[480, 0.82], [400, 0.72], [320, 0.62]]) { // encolhe até o documento caber
+            pacote.fotos = Object.assign({}, base); novas = [];
+            for (const [id, it] of porAtleta) { const a = lista.find((x) => x.id === id), k = DRAGON.slug(a.nome) + "-" + Date.now().toString(36); pacote.fotos[k] = recortarFoto(it.im, lado, q, quadrada); novas.push([a, quadrada ? "Imagem quadrada" : "Imagem", prefixo + k]); }
+            if (JSON.stringify(pacote).length <= LIMITE_DOC) { coube = true; break; }
+          }
+          if (!coube) throw new Error("as fotos " + (quadrada ? "quadradas" : "redondas") + " desta equipe passam do limite de 1 MB. Envie menos fotos por vez ou arquivos menores.");
+          await DRAGON.gravarDoc(doc, pacote); delete fotosPorElenco[doc]; mudancas.push(...novas);
+        };
+        if (tipo !== "q") await gravar(false);
+        if (tipo !== "r") await gravar(true);
+        await mudarBase((p) => { const atl = aba(p, "ADVERSÁRIOS"); mudancas.forEach(([a, coluna, valor]) => { const l = atl.find((x) => DRAGON.chave(x["Adversário"]) === a.equipeChave && DRAGON.chave(x.Atleta) === DRAGON.chave(a.nome)); if (l) l[coluna] = valor; }); });
+        caixa.close(); redesenhar();
+        aviso(plural(porAtleta.size, "foto importada", "fotos importadas") + " (" + (tipo === "r" ? "recorte redondo" : tipo === "q" ? "recorte quadrado" : "os dois recortes") + ").");
+      } catch (e) { erro.textContent = e.message === "Failed to fetch" ? "Sem internet. Nada foi importado." : "Não foi possível importar: " + e.message; botao.disabled = false; }
+      botao.textContent = "Importar";
+    };
+    caixa.showModal();
   }
 
   /* ---------- importar planilha de adversários (só administradores) ----------
