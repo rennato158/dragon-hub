@@ -2016,14 +2016,14 @@ const DRAGON = (function () {
         const an = bpLinhas(l);
         if (an.length) { // análise escrita: rótulo em negrito e o texto; encolhe a letra se não couber
           y += 4; const topoAn = y, fim = 658;
-          for (const tam of [11, 10, 9, 8]) {
+          for (const tam of [13, 12, 11, 10, 9, 8]) { // começa com letra maior e encolhe até caber
             const blocos = an.map(([nome, txt]) => { fonte({ tam }); return [nome.toUpperCase(), doc.splitTextToSize(txt.replace(/\s+/g, " ").trim(), 302)]; });
             const alt = blocos.reduce((v, x) => v + 11 + x[1].length * tam * 1.3 + 5, 20);
             if (topoAn + alt > fim && tam > 8) continue;
             doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, topoAn, 330, Math.min(alt, fim - topoAn), 10, 10, "F"); y = topoAn + 19;
             for (const [nome, ls] of blocos) {
               const cabem = Math.floor((fim - 4 - y - 11) / (tam * 1.3)); if (cabem < 1) break;
-              texto(nome, 55, y, { tam: 8, negrito: true, cor: "#c8281a", espaco: 1.6 }); fonte({ tam, cor: "#141414" }); const usar = ls.slice(0, cabem); doc.text(usar, 55, y + 12, { lineHeightFactor: 1.3 }); y += 11 + usar.length * tam * 1.3 + 5;
+              texto(nome, 55, y, { tam: 8.5, negrito: true, cor: "#c8281a", espaco: 1.6 }); fonte({ tam, cor: "#141414" }); const usar = ls.slice(0, cabem); doc.text(usar, 55, y + 12, { lineHeightFactor: 1.3 }); y += 11 + usar.length * tam * 1.3 + 5;
             }
             y = Math.min(topoAn + alt, fim) + 12; break;
           }
