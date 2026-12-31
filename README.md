@@ -9,6 +9,8 @@ Mesmas funções do Dimas HUB, com a identidade do DRAGON (preto, branco e verme
 - `firestore.rules` — regras de acesso do Firestore (publicar no Console do Firebase).
 - `adversarios.js` / `adversarios.css` — aba **Adversários** (competições, equipes, elencos e fichas dos atletas adversários),
   incorporada do app DRAGON Adversários. Os dados ficam na coleção `adversarios` do Firestore.
+- `assets/modelo-adversarios.xlsx` — planilha padrão para importar equipes e atletas na aba Adversários
+  (Adversários > Importar planilha).
 - `glossario.js` — glossário que mostra em português os descritores das XML (Wyscout). Correções da comissão
   ficam em `settings/glossario` no Firestore.
 - `assets/` — ícones, logotipos, capa padrão e o recorte de MP4 (`cut.js`).

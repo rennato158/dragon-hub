@@ -265,6 +265,10 @@
 .adv .camada header { margin: 0; flex-wrap: nowrap; }
 .adv #adv-aviso { z-index: 500; bottom: calc(84px + env(safe-area-inset-bottom)); }
 .adv .entrada-erro:empty { min-height: 0; margin: 0; }
+.adv .plan-resumo { border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); padding: 10px 14px; font-size: 13.5px; max-height: 34vh; overflow: auto; }
+.adv .plan-resumo ul { margin: 6px 0 0; padding-left: 18px; }
+.adv .plan-resumo .plan-problemas { color: var(--adv-perigo); margin: 8px 0 0; }
+.adv .cabecalho-lado { flex-wrap: wrap; justify-content: flex-end; }
 .adv .video button { overflow: hidden; }
 .adv .video .capa-video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; z-index: 0; }
 .adv .video button:has(.capa-video)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.45)); z-index: 1; }

@@ -229,7 +229,7 @@ const DRAGON = (function () {
       const n = dados.equipes.filter((e) => e.competicaoId === c.id).length;
       return '<a class="cartao" href="#/adv/c/' + encodeURIComponent(c.id) + '">' + (ehAdmin() ? '<span class="cartao-x" role="button" tabindex="0" data-acao="excluir-competicao" data-id="' + esc(c.id) + '" aria-label="Excluir ' + esc(c.nome) + '" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>' : "") + '<span class="arte">' + arte(c.imagem, c.nome, 400) + "</span><strong>" + esc(c.nome) + "</strong><small>" + (n ? plural(n, "equipe", "equipes") : "Sem equipes") + "</small></a>";
     }).join("");
-    tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Competições</h1>' + (ehAdmin() ? '<span class="cabecalho-lado"><button type="button" class="botao contorno mini" data-acao="importar-base">' + IC_ARQUIVO + 'Importar do DRAGON Adversários</button><button type="button" class="botao contorno mini" data-acao="incluir-competicao">' + IC_MAIS + "Incluir competição</button></span>" : "") + "</div>" +
+    tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Competições</h1>' + (ehAdmin() ? '<span class="cabecalho-lado"><button type="button" class="botao contorno mini" data-acao="importar-base">' + IC_ARQUIVO + 'Importar do DRAGON Adversários</button><button type="button" class="botao contorno mini" data-acao="importar-planilha">' + IC_ARQUIVO + 'Importar planilha</button><button type="button" class="botao contorno mini" data-acao="incluir-competicao">' + IC_MAIS + "Incluir competição</button></span>" : "") + "</div>" +
       (cartoes ? '<div class="grade">' + cartoes + "</div>" : '<div class="vazio">' + (estado.carregando ? "Carregando dados…" : "Nenhuma competição cadastrada ainda.") + "</div>");
   }
 
@@ -995,6 +995,7 @@ const DRAGON = (function () {
       const acao = el.dataset.acao, id = el.dataset.id;
       if (acao === "excluir-competicao" || acao === "excluir-equipe") { if (!el.closest(".organizando")) excluirPeloCartao(acao, id); }
       else if (acao === "importar-base") importarBase();
+      else if (acao === "importar-planilha") importarPlanilha();
       else if (acao === "incluir-competicao") formCompeticao(null);
       else if (acao === "editar-competicao") formCompeticao(dados.competicoes.find((c) => c.id === id));
       else if (acao === "incluir-equipe") formEquipe(dados.competicoes.find((c) => c.id === id), null);
@@ -1091,6 +1092,169 @@ const DRAGON = (function () {
     };
     caixa.showModal();
     $("#adv-imp-email").focus();
+  }
+
+  /* ---------- importar planilha de adversários (só administradores) ----------
+     Planilha .xlsx com as abas "Atletas" e "Equipes" (modelo em assets/modelo-adversarios.xlsx).
+     Preenchimento automático: atleta ou equipe que já existe recebe só as células preenchidas; o que não existe é incluído. */
+  const COL_ATLETA = [
+    ["Adversário", ["equipe", "adversario", "time", "clube", "elenco"]], ["Atleta", ["atleta", "nome", "jogador"]], ["Função", ["funcao", "posicao"]],
+    ["Nascimento", ["nascimento", "data de nascimento"]], ["Estatura", ["estatura", "altura"]], ["Pé dominante", ["pe dominante", "pe"]],
+    ["Características", ["caracteristicas", "caracteristica", "perfil"]], ["Análise Individual", ["caracteristicas individuais", "analise individual", "analise"]],
+    ["Ponto forte", ["pontos fortes", "ponto forte"]], ["Ponto vulnerável", ["pontos vulneraveis", "ponto vulneravel"]],
+    ["Video", ["video", "link do video"]], ["Histórico (site oGol)", ["historico", "ogol", "historico ogol"]],
+  ];
+  const COL_EQUIPE = [
+    ["Competição", ["competicao", "campeonato", "competicoes"]], ["Time", ["equipe", "time", "clube", "adversario"]],
+    ["Relatório de Adversário", ["relatorio de adversario", "relatorio do adversario", "relatorio adversario", "relatorio"]],
+    ["Material de Pré-jogo 1", ["analise do adversario", "material de pre jogo 1", "material de pre jogo", "pre jogo"]],
+  ];
+  const ROTULO_ATLETA = ["Equipe*", "Atleta*", "Função", "Nascimento (dd/mm/aaaa)", "Estatura (cm)", "Pé dominante", "Características", "Características individuais", "Pontos fortes", "Pontos vulneráveis", "Vídeo", "Histórico (oGol)"];
+  const ROTULO_EQUIPE = ["Competição*", "Equipe*", "Relatório de adversário", "Análise do adversário"];
+  const cabecalho = (h) => DRAGON.chave(String(h == null ? "" : h).replace(/\(.*?\)|\*/g, ""));
+  const dois = (n) => String(n).padStart(2, "0");
+  function textoCelula(v, data) {
+    if (v == null) return "";
+    if (v instanceof Date) { const d = new Date(v.getTime() + 12 * 3600 * 1000); return dois(d.getDate()) + "/" + dois(d.getMonth() + 1) + "/" + d.getFullYear(); }
+    if (data && typeof v === "number" && v > 3000) { const d = XLSX.SSF.parse_date_code(v); if (d) return dois(d.d) + "/" + dois(d.m) + "/" + d.y; }
+    const t = String(v).trim();
+    if (data) { const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[3] + "/" + m[2] + "/" + m[1]; }
+    return t;
+  }
+  function lerAbaPlanilha(ws, colunas) {
+    const m = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true, blankrows: false });
+    const cab = (m[0] || []).map(cabecalho);
+    const idx = colunas.map(([, nomes]) => cab.findIndex((h) => nomes.includes(h)));
+    const linhas = m.slice(1).map((r, i) => { const o = { _linha: i + 2 }; colunas.forEach(([campo], k) => { o[campo] = idx[k] < 0 ? "" : textoCelula(r[idx[k]], campo === "Nascimento"); }); return o; })
+      .filter((o) => colunas.some(([campo]) => o[campo]));
+    return { idx, linhas };
+  }
+  const PES = [["Destro", ["destro", "direito", "d"]], ["Canhoto", ["canhoto", "esquerdo", "e"]], ["Ambidestro", ["ambidestro", "ambos", "a"]]];
+  function arrumarAtleta(o) {
+    const f = DRAGON.FUNCOES.find((x) => DRAGON.chave(x) === DRAGON.chave(o["Função"])); if (f) o["Função"] = f;
+    const pe = PES.find(([, nomes]) => nomes.includes(DRAGON.chave(o["Pé dominante"]))); if (pe) o["Pé dominante"] = pe[0];
+    if (o["Características"]) {
+      const meu = grupoDaFuncao(o["Função"]);
+      o["Características"] = o["Características"].split(/[;\n]/).map((x) => x.trim()).filter(Boolean).map((item) => {
+        const i = item.indexOf(":"), g0 = i < 0 ? "" : item.slice(0, i).trim(), c0 = i < 0 ? item : item.slice(i + 1).trim();
+        const grupos = g0 ? CARACTERISTICAS.filter((g) => DRAGON.chave(g[0]) === DRAGON.chave(g0) || DRAGON.chave(g[0]) === DRAGON.chave(grupoDaFuncao(g0)))
+          : CARACTERISTICAS.filter((g) => g[0] === meu).concat(CARACTERISTICAS.filter((g) => g[0] !== meu));
+        for (const [g, itens] of grupos) { const c = itens.find((x) => DRAGON.chave(x) === DRAGON.chave(c0)); if (c) return g + ": " + c; }
+        return item;
+      }).join("; ");
+    }
+    return o;
+  }
+  // Lê o arquivo e monta o que vai mudar, sem gravar nada.
+  function lerPlanilhaAdversarios(buffer) {
+    const wb = XLSX.read(buffer, { type: "array", cellDates: true });
+    const achar = (nomes, coluna) => wb.SheetNames.find((n) => nomes.includes(DRAGON.chave(n))) || wb.SheetNames.find((n) => { const m = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", blankrows: false }); return (m[0] || []).map(cabecalho).includes(coluna); });
+    const nomeAtl = achar(["atletas", "adversarios", "elenco", "elencos", "jogadores"], "atleta");
+    const nomeEq = wb.SheetNames.find((n) => ["equipes", "times", "clubes"].includes(DRAGON.chave(n)));
+    const problemas = [];
+    const atl = nomeAtl ? lerAbaPlanilha(wb.Sheets[nomeAtl], COL_ATLETA) : { idx: [], linhas: [] };
+    const eq = nomeEq ? lerAbaPlanilha(wb.Sheets[nomeEq], COL_EQUIPE) : { idx: [], linhas: [] };
+    if (!nomeAtl && !nomeEq) problemas.push('O arquivo não tem as abas "Atletas" ou "Equipes".');
+    if (nomeAtl && (atl.idx[0] < 0 || atl.idx[1] < 0)) problemas.push('Na aba "' + nomeAtl + '" faltam as colunas Equipe e Atleta.');
+    if (nomeEq && (eq.idx[0] < 0 || eq.idx[1] < 0)) problemas.push('Na aba "' + nomeEq + '" faltam as colunas Competição e Equipe.');
+    const base = DRAGON.pacoteLocal(), abas = (base && base.abas) || {};
+    const equipesBase = abas["EQUIPES"] || [], atletasBase = abas["ADVERSÁRIOS"] || [];
+    // equipes
+    const equipes = [];
+    eq.linhas.forEach((o) => {
+      if (!o["Competição"] || !o.Time) { problemas.push("Equipes, linha " + o._linha + ": faltou a competição ou a equipe."); return; }
+      const existe = equipesBase.find((l) => DRAGON.chave(compDaEquipe(l)) === DRAGON.chave(o["Competição"]) && DRAGON.chave(nomeTime(l)) === DRAGON.chave(o.Time));
+      equipes.push({ dados: o, nova: !existe });
+    });
+    // atletas: a equipe precisa existir (na base ou na aba Equipes desta planilha)
+    const elencos = new Map();
+    equipesBase.forEach((l) => { elencos.set(DRAGON.chave(elencoDe(l)), elencoDe(l)); if (!elencos.has(DRAGON.chave(nomeTime(l)))) elencos.set(DRAGON.chave(nomeTime(l)), elencoDe(l)); });
+    equipes.forEach((e) => { const k = DRAGON.chave(e.dados.Time); if (!elencos.has(k)) elencos.set(k, e.dados.Time); });
+    const atletas = [], vistos = new Set();
+    atl.linhas.forEach((o) => {
+      if (!o["Adversário"] || !o.Atleta) { problemas.push("Atletas, linha " + o._linha + ": faltou a equipe ou o nome do atleta."); return; }
+      const elenco = elencos.get(DRAGON.chave(o["Adversário"]));
+      if (!elenco) { problemas.push("Atletas, linha " + o._linha + ': a equipe "' + o["Adversário"] + '" não está cadastrada (inclua na aba Equipes).'); return; }
+      o["Adversário"] = elenco; arrumarAtleta(o);
+      const k = DRAGON.chave(elenco) + "|" + DRAGON.chave(o.Atleta);
+      if (vistos.has(k)) { problemas.push("Atletas, linha " + o._linha + ": " + o.Atleta + " (" + elenco + ") está repetido na planilha; vale a primeira linha."); return; }
+      vistos.add(k);
+      const existe = atletasBase.find((l) => DRAGON.chave(l["Adversário"]) === DRAGON.chave(elenco) && DRAGON.chave(l.Atleta) === DRAGON.chave(o.Atleta));
+      atletas.push({ dados: o, novo: !existe });
+    });
+    return { equipes, atletas, problemas };
+  }
+  // Grava o que a planilha trouxe: completa quem já existe (só células preenchidas) e inclui quem falta.
+  async function gravarPlanilhaAdversarios(lido) {
+    await mudarBase((p) => {
+      const comps = aba(p, "CAMPEONATOS"), eqs = aba(p, "EQUIPES"), atls = aba(p, "ADVERSÁRIOS");
+      lido.equipes.forEach(({ dados }) => {
+        if (!comps.some((c) => DRAGON.chave(nomeComp(c)) === DRAGON.chave(dados["Competição"]))) comps.push({ "Competições": dados["Competição"], "Imagem Competições": "" });
+        let l = eqs.find((x) => DRAGON.chave(compDaEquipe(x)) === DRAGON.chave(dados["Competição"]) && DRAGON.chave(nomeTime(x)) === DRAGON.chave(dados.Time));
+        if (!l) { const comp = comps.find((c) => DRAGON.chave(nomeComp(c)) === DRAGON.chave(dados["Competição"])); l = { "Competição": nomeComp(comp), Time: dados.Time, "Time Imagem": "" }; eqs.push(l); }
+        ["Relatório de Adversário", "Material de Pré-jogo 1"].forEach((c) => { if (dados[c]) l[c] = dados[c]; });
+      });
+      lido.atletas.forEach(({ dados }) => {
+        let l = atls.find((x) => DRAGON.chave(x["Adversário"]) === DRAGON.chave(dados["Adversário"]) && DRAGON.chave(x.Atleta) === DRAGON.chave(dados.Atleta));
+        if (!l) { l = { "Adversário": dados["Adversário"], Atleta: dados.Atleta }; atls.push(l); }
+        COL_ATLETA.slice(2).forEach(([c]) => { if (dados[c]) l[c] = dados[c]; });
+      });
+    });
+  }
+  // Planilha com o que já está cadastrado, no mesmo formato do modelo (para completar e importar de volta).
+  function baixarPlanilhaAtual() {
+    const p = DRAGON.pacoteLocal(), abas = (p && p.abas) || {};
+    const atl = (abas["ADVERSÁRIOS"] || []).map((l) => COL_ATLETA.map(([c]) => l[c] || ""));
+    const eq = (abas["EQUIPES"] || []).map((l) => [compDaEquipe(l), nomeTime(l), l["Relatório de Adversário"] || "", l["Material de Pré-jogo 1"] || ""]);
+    const wb = XLSX.utils.book_new();
+    const folha = (cab, linhas, larguras) => { const ws = XLSX.utils.aoa_to_sheet([cab].concat(linhas)); ws["!cols"] = larguras.map((w) => ({ wch: w })); Object.keys(ws).forEach((k) => { if (k[0] !== "!" ) { ws[k].t = "s"; ws[k].v = String(ws[k].v); ws[k].z = "@"; } }); return ws; };
+    XLSX.utils.book_append_sheet(wb, folha(ROTULO_ATLETA, atl, [20, 24, 16, 14, 10, 13, 30, 46, 36, 36, 34, 34]), "Atletas");
+    XLSX.utils.book_append_sheet(wb, folha(ROTULO_EQUIPE, eq, [28, 24, 46, 46]), "Equipes");
+    XLSX.writeFile(wb, "adversarios-dragon-hub.xlsx");
+  }
+  function importarPlanilha() {
+    if (!ehAdmin()) return;
+    if (typeof XLSX === "undefined") { aviso("A leitura de planilhas não carregou. Recarregue a página com internet."); return; }
+    let caixa = $("#adv-editor");
+    if (!caixa) { caixa = document.createElement("dialog"); caixa.id = "adv-editor"; caixa.className = "editor"; $("#adv-camadas").appendChild(caixa); }
+    caixa.innerHTML = '<form method="dialog" id="adv-form-editor" autocomplete="off"><h2 class="titulo">Importar planilha</h2>' +
+      '<p class="suave">Planilha .xlsx com as abas <b>Atletas</b> e <b>Equipes</b>. Quem já está cadastrado recebe só as células preenchidas (células em branco não apagam nada); quem não está é incluído. Fotos e escudos continuam sendo colocados pelo app.</p>' +
+      '<div class="editor-rodape" style="justify-content:flex-start;flex-wrap:wrap"><a class="botao contorno" href="assets/modelo-adversarios.xlsx" download="modelo-adversarios.xlsx">Baixar modelo (.xlsx)</a>' +
+      '<button type="button" class="botao contorno" id="adv-plan-atual">Baixar planilha com os dados atuais</button>' +
+      '<label class="botao" for="adv-plan-arquivo">Escolher planilha<input type="file" id="adv-plan-arquivo" accept=".xlsx,.xls" hidden></label></div>' +
+      '<div id="adv-plan-resumo" class="plan-resumo" hidden></div>' +
+      '<p class="entrada-erro" id="adv-editor-erro" role="alert"></p><div class="editor-rodape"><button type="button" class="botao contorno" id="adv-editor-cancelar">Fechar</button><button type="submit" class="botao" id="adv-editor-salvar" disabled>Importar</button></div></form>';
+    const erro = $("#adv-editor-erro"), botao = $("#adv-editor-salvar"), resumo = $("#adv-plan-resumo");
+    let lido = null;
+    $("#adv-editor-cancelar").onclick = () => caixa.close();
+    $("#adv-plan-atual").onclick = () => { try { baixarPlanilhaAtual(); } catch (e) { erro.textContent = "Não foi possível gerar a planilha: " + e.message; } };
+    $("#adv-plan-arquivo").onchange = (ev) => {
+      const arq = ev.target.files[0]; ev.target.value = ""; if (!arq) return;
+      erro.textContent = ""; lido = null; botao.disabled = true; resumo.hidden = true;
+      const leitorArq = new FileReader();
+      leitorArq.onerror = () => { erro.textContent = "Não foi possível ler o arquivo."; };
+      leitorArq.onload = () => {
+        try { lido = lerPlanilhaAdversarios(new Uint8Array(leitorArq.result)); } catch (e) { erro.textContent = "Não foi possível ler a planilha: " + e.message; return; }
+        const nA = lido.atletas.filter((a) => a.novo).length, uA = lido.atletas.length - nA, nE = lido.equipes.filter((e) => e.nova).length, uE = lido.equipes.length - nE;
+        resumo.innerHTML = "<b>" + esc(arq.name) + "</b><ul><li>" + plural(nA, "atleta novo", "atletas novos") + " e " + plural(uA, "atleta atualizado", "atletas atualizados") + "</li><li>" +
+          plural(nE, "equipe nova", "equipes novas") + " e " + plural(uE, "equipe atualizada", "equipes atualizadas") + "</li></ul>" +
+          (lido.problemas.length ? '<p class="plan-problemas">' + plural(lido.problemas.length, "linha fica de fora", "linhas ficam de fora") + ":</p><ul class=\"plan-problemas\">" + lido.problemas.slice(0, 30).map((x) => "<li>" + esc(x) + "</li>").join("") + (lido.problemas.length > 30 ? "<li>… e mais " + (lido.problemas.length - 30) + "</li>" : "") + "</ul>" : "");
+        resumo.hidden = false;
+        botao.disabled = !(lido.atletas.length || lido.equipes.length);
+      };
+      leitorArq.readAsArrayBuffer(arq);
+    };
+    $("#adv-form-editor").onsubmit = async (ev) => {
+      ev.preventDefault(); if (!lido) return;
+      erro.textContent = ""; botao.disabled = true; botao.textContent = "Importando…";
+      try {
+        await gravarPlanilhaAdversarios(lido);
+        caixa.close(); redesenhar();
+        aviso("Planilha importada: " + plural(lido.atletas.length, "atleta", "atletas") + " e " + plural(lido.equipes.length, "equipe", "equipes") + ".");
+      } catch (e) { erro.textContent = e.message === "Failed to fetch" ? "Sem internet. Nada foi importado." : "Não foi possível importar: " + e.message; botao.disabled = false; }
+      botao.textContent = "Importar";
+    };
+    caixa.showModal();
   }
 
   /* ---------- ligação com o DRAGON HUB ---------- */
