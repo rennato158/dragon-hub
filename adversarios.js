@@ -89,6 +89,7 @@ const DRAGON = (function () {
         imagem: c("Time Imagem", "Imagem", "Escudo"),
         relatorio: c("Relatório de Adversário", "Relatório adversário", "Relatório"),
         preJogo: c("Material de Pré-jogo 1", "Material de Pré-jogo", "Análise do Adversário", "Vídeo"),
+        escalacao: c("Escalação"),
       };
     }).filter((e) => e.nome);
 
@@ -413,7 +414,7 @@ const DRAGON = (function () {
       funcoes.map((f) => '<option value="' + esc(f) + '">' + esc(f) + "</option>").join("") + "</select></label>" : "";
     tela.innerHTML = '<div class="equipe' + (a ? " com-atleta" : "") + '"><section class="col-lista">' +
       '<div class="heroi"><span class="escudo">' + arte(equipe.imagem, equipe.nome, 300) + '</span><h1 class="titulo">' + esc(equipe.nome) + "</h1><p>" + esc(equipe.competicao) + "</p>" + (ehAdmin() ? '<button type="button" class="botao contorno mini" data-acao="editar-equipe" data-id="' + esc(equipe.id) + '">' + IC_LAPIS + "Editar equipe</button>" : "") + "</div>" +
-      (rel || pre ? '<div class="acoes">' + acao(rel, "Relatório do adversário", IC_DOC, true) + acao(pre, "Análise do adversário", IC_VIDEO, !rel) + "</div>" : "") +
+      (rel || pre || lista.length ? '<div class="acoes">' + acao(rel, "Relatório do adversário", IC_DOC, true) + acao(pre, "Análise do adversário", IC_VIDEO, !rel) + (lista.length ? '<button type="button" class="botao contorno" data-escalacao="' + esc(equipe.id) + '">' + IC_CAMPO + "Provável escalação</button>" : "") + "</div>" : "") +
       (lista.length ? numeros(lista) : "") +
       ((filtros || ehAdmin()) ? '<div class="linha-elenco">' + filtros + (ehAdmin() ? '<button type="button" class="botao contorno mini incluir-atleta" data-incluir="' + esc(equipe.id) + '">' + IC_MAIS + "Incluir atleta</button>" : "") + "</div>" : "") +
       (lista.length ? '<div id="adv-elenco">' + htmlElenco(equipe, lista, atletaId) + "</div>" : '<div class="vazio so-celular">O elenco desta equipe ainda não foi cadastrado.</div>') +
@@ -987,8 +988,9 @@ const DRAGON = (function () {
 
   /* ---------- eventos ---------- */
   document.addEventListener("click", (ev) => {
-    const el = ev.target.closest("[data-abrir],[data-tocar],[data-fechar],[data-editar],[data-incluir],[data-acao]");
+    const el = ev.target.closest("[data-abrir],[data-tocar],[data-fechar],[data-editar],[data-incluir],[data-acao],[data-escalacao]");
     if (!el) return;
+    if (el.dataset.escalacao) { abrirEscalacao(el.dataset.escalacao); return; }
     if (el.dataset.editar) { abrirEditor(el.dataset.editar); return; }
     if (el.dataset.acao) {
       if (!ehAdmin()) return;
@@ -1092,6 +1094,238 @@ const DRAGON = (function () {
     };
     caixa.showModal();
     $("#adv-imp-email").focus();
+  }
+
+  /* ---------- provável escalação (tela + PDF) ----------
+     Fica guardada na linha da equipe (coluna "Escalação", em JSON). Qualquer usuário monta e baixa o PDF;
+     só administradores salvam para todos. No PDF, clicar no atleta abre o vídeo dele. */
+  const FORMACOES = { "4-3-3": [4, 3, 3], "4-4-2": [4, 4, 2], "4-2-3-1": [4, 2, 3, 1], "4-1-4-1": [4, 1, 4, 1], "4-3-1-2": [4, 3, 1, 2], "4-5-1": [4, 5, 1], "3-5-2": [3, 5, 2], "3-4-3": [3, 4, 3], "3-4-2-1": [3, 4, 2, 1], "5-3-2": [5, 3, 2], "5-4-1": [5, 4, 1] };
+  // Posições no campo (x e y de 0 a 1): goleiro em cima, ataque embaixo, como no relatório.
+  function posicoesDaFormacao(f) {
+    const linhas = [1].concat(FORMACOES[f] || FORMACOES["4-3-3"]), n = linhas.length, out = [];
+    linhas.forEach((q, i) => {
+      const y = 0.015 + i * (0.80 / (n - 1)), passo = Math.min(0.26, 0.86 / q);
+      for (let k = 0; k < q; k++) {
+        const ponta = q >= 4 && (k === 0 || k === q - 1);
+        out.push({ x: 0.5 + (k - (q - 1) / 2) * passo, y: y + (q === 5 ? (k % 2 === 0 ? 0.05 : -0.045) : ponta ? 0.045 : 0) });
+      }
+    });
+    return out;
+  }
+  const IC_CAMPO = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="2.500"/></svg>';
+  const IC_PDF = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+  const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", alvo: null };
+  const atletaDe = (id) => escal.lista.find((a) => a.id === id) || null;
+  const linhaEscal = (a) => [a.estatura ? a.estatura.replace(" m", "") : "", a.idade ? a.idade + " anos" : "", /^canhot/i.test(a.pe) ? "E" : /^ambi/i.test(a.pe) ? "A" : ""].filter(Boolean).join(" · ");
+  function lerEscalacao(equipe) {
+    let g = {}; try { g = JSON.parse(equipe.escalacao || "{}") || {}; } catch (e) {}
+    escal.f = FORMACOES[g.f] ? g.f : "4-3-3";
+    escal.t = Array.from({ length: 11 }, (_, i) => (g.t && atletaDe(g.t[i]) ? g.t[i] : null));
+    escal.p = (g.p || []).filter(atletaDe);
+    escal.d = (g.d || []).filter((x) => x && atletaDe(x.id)).map((x) => ({ id: x.id, m: String(x.m || "") }));
+    escal.tec = String(g.tec || "");
+  }
+  const pacoteEscalacao = () => JSON.stringify({ f: escal.f, t: escal.t, p: escal.p, d: escal.d, tec: escal.tec });
+  function abrirEscalacao(equipeId) {
+    const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe) return;
+    escal.equipe = equipe; escal.lista = atletasDa(equipe); lerEscalacao(equipe);
+    let c = $("#adv-escalacao");
+    if (!c) {
+      c = document.createElement("div"); c.className = "camada escalacao"; c.id = "adv-escalacao"; c.setAttribute("role", "dialog"); c.setAttribute("aria-label", "Provável escalação");
+      $("#adv-camadas").appendChild(c);
+      c.addEventListener("click", cliqueEscalacao); c.addEventListener("input", digitouEscalacao); c.addEventListener("change", digitouEscalacao);
+    }
+    desenharEscalacao(); fecharCamadas(); c.classList.add("aberta");
+  }
+  function desenharEscalacao() {
+    const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaFormacao(escal.f);
+    const vaga = (id, i) => { const a = atletaDe(id);
+      return '<button type="button" class="esc-vaga' + (a ? "" : " vazia") + '" style="left:' + (pos[i].x * 100).toFixed(2) + "%;top:" + (pos[i].y * 100).toFixed(2) + '%" data-vaga="' + i + '">' +
+        (a ? avatar(a, 160) : '<span class="avatar">+</span>') + '<span class="esc-rotulo"><b>' + esc(a ? a.nome : i === 0 ? "Goleiro" : "Escolher") + "</b>" + (a ? "<small>" + esc(linhaEscal(a)) + (midia(a.video) ? " · ▶" : "") + "</small>" : "") + "</span></button>"; };
+    const cartao = (id, k) => { const a = atletaDe(id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + "</b><small>" + esc([a.funcao, linhaEscal(a)].filter(Boolean).join(" · ")) + '</small></span><button type="button" class="icone" data-tirar-p="' + k + '" aria-label="Tirar">×</button></div>'; };
+    const duvida = (x, k) => { const a = atletaDe(x.id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + '</b><input type="text" data-motivo="' + k + '" value="' + esc(x.m) + '" placeholder="Motivo (lesão, suspensão, dúvida…)" maxlength="60"></span><button type="button" class="icone" data-tirar-d="' + k + '" aria-label="Tirar">×</button></div>'; };
+    c.innerHTML = "<header><b>Provável escalação — " + esc(e.nome) + '</b><button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
+      '<div class="esc-corpo"><aside class="esc-lado"><span class="escudo">' + arte(e.imagem, e.nome, 300) + '</span><h2 class="titulo">' + esc(e.nome) + '</h2><p class="suave">' + esc(e.competicao) + "</p>" +
+      '<label>Formação<select id="adv-esc-formacao">' + Object.keys(FORMACOES).map((f) => "<option" + (f === escal.f ? " selected" : "") + ">" + f + "</option>").join("") + "</select></label>" +
+      '<label>Técnico<input type="text" id="adv-esc-tecnico" value="' + esc(escal.tec) + '" placeholder="Nome do técnico" maxlength="40"></label>' +
+      '<p class="suave esc-dica">Toque numa posição do campo para escolher o atleta.</p>' +
+      '<div class="esc-botoes"><button type="button" class="botao" id="adv-esc-pdf">' + IC_PDF + "Baixar PDF</button>" +
+      (ehAdmin() ? '<button type="button" class="botao contorno" id="adv-esc-salvar">Salvar escalação</button>' : "") +
+      '<button type="button" class="botao contorno" id="adv-esc-limpar">Limpar</button></div><p class="entrada-erro" id="adv-esc-erro" role="alert"></p></aside>' +
+      '<div class="esc-campo-caixa"><div class="esc-campo"><i class="l-meio"></i><i class="l-circulo"></i><i class="l-area a1"></i><i class="l-area a2"></i><i class="l-peq p1"></i><i class="l-peq p2"></i>' + escal.t.map(vaga).join("") + "</div></div>" +
+      '<aside class="esc-listas"><h3>Possibilidades</h3>' + (escal.p.map(cartao).join("") || '<p class="suave">Nenhuma opção indicada.</p>') + '<button type="button" class="botao contorno mini" data-somar="p">+ Adicionar</button>' +
+      "<h3>Dúvidas e ausências</h3>" + (escal.d.map(duvida).join("") || '<p class="suave">Nenhuma dúvida ou ausência registrada.</p>') + '<button type="button" class="botao contorno mini" data-somar="d">+ Adicionar</button></aside></div>';
+    pintarFotos();
+  }
+  // Janela para escolher o atleta de uma vaga, de "possibilidades" ou de "dúvidas".
+  function escolherAtleta(alvo) {
+    escal.alvo = alvo;
+    let d = $("#adv-esc-escolha");
+    if (!d) { d = document.createElement("dialog"); d.id = "adv-esc-escolha"; d.className = "editor esc-escolha"; $("#adv-camadas").appendChild(d);
+      d.addEventListener("click", (ev) => { const b = ev.target.closest("[data-escolha]"); if (ev.target === d || ev.target.closest("[data-cancelar]")) { d.close(); return; } if (!b) return; aplicarEscolha(b.dataset.escolha); d.close(); });
+      d.addEventListener("input", (ev) => { if (ev.target.type !== "search") return; const q = chave(ev.target.value); d.querySelectorAll("[data-escolha]").forEach((b) => { if (b.dataset.escolha) b.hidden = !!q && !chave(b.textContent).includes(q); }); }); }
+    const usados = new Set(alvo.tipo === "t" ? escal.t.filter((x, i) => x && i !== alvo.i) : alvo.tipo === "p" ? escal.p : escal.d.map((x) => x.id));
+    const grupos = []; escal.lista.forEach((a) => { let g = grupos.find((x) => x[0] === a.funcao); if (!g) grupos.push(g = [a.funcao, []]); g[1].push(a); });
+    d.innerHTML = '<h2 class="titulo">' + (alvo.tipo === "t" ? "Escolher atleta" : alvo.tipo === "p" ? "Adicionar possibilidade" : "Adicionar dúvida ou ausência") + '</h2><input type="search" placeholder="Buscar atleta" autocomplete="off">' +
+      '<div class="esc-opcoes">' + (alvo.tipo === "t" && escal.t[alvo.i] ? '<button type="button" class="esc-opcao" data-escolha="">Deixar a posição vazia</button>' : "") +
+      grupos.map(([g, as]) => '<p class="secao">' + esc(plural_funcao(g)) + "</p>" + as.map((a) => '<button type="button" class="esc-opcao" data-escolha="' + esc(a.id) + '"' + (usados.has(a.id) ? " disabled" : "") + ">" + avatar(a, 80) + "<span><b>" + esc(a.nome) + "</b><small>" + esc(linhaEscal(a)) + "</small></span></button>").join("")).join("") +
+      '</div><div class="editor-rodape"><button type="button" class="botao contorno" data-cancelar>Cancelar</button></div>';
+    d.showModal(); pintarFotos();
+  }
+  function aplicarEscolha(id) {
+    const al = escal.alvo; if (!al) return;
+    if (al.tipo === "t") escal.t[al.i] = id || null;
+    else if (id && al.tipo === "p") escal.p.push(id);
+    else if (id && al.tipo === "d") escal.d.push({ id, m: "" });
+    desenharEscalacao();
+  }
+  function cliqueEscalacao(ev) {
+    const q = (s) => ev.target.closest(s);
+    if (q("[data-vaga]")) escolherAtleta({ tipo: "t", i: +q("[data-vaga]").dataset.vaga });
+    else if (q("[data-somar]")) escolherAtleta({ tipo: q("[data-somar]").dataset.somar });
+    else if (q("[data-tirar-p]")) { escal.p.splice(+q("[data-tirar-p]").dataset.tirarP, 1); desenharEscalacao(); }
+    else if (q("[data-tirar-d]")) { escal.d.splice(+q("[data-tirar-d]").dataset.tirarD, 1); desenharEscalacao(); }
+    else if (q("#adv-esc-limpar")) { escal.t = Array(11).fill(null); escal.p = []; escal.d = []; desenharEscalacao(); }
+    else if (q("#adv-esc-salvar")) salvarEscalacao();
+    else if (q("#adv-esc-pdf")) baixarPdfEscalacao();
+  }
+  function digitouEscalacao(ev) {
+    const el = ev.target;
+    if (el.id === "adv-esc-formacao" && ev.type === "change") { escal.f = el.value; desenharEscalacao(); }
+    else if (el.id === "adv-esc-tecnico") escal.tec = el.value.trim();
+    else if (el.dataset.motivo != null && escal.d[+el.dataset.motivo]) escal.d[+el.dataset.motivo].m = el.value.trim();
+  }
+  async function salvarEscalacao() {
+    const b = $("#adv-esc-salvar"), erro = $("#adv-esc-erro"), e = escal.equipe; if (!b || !ehAdmin()) return;
+    erro.textContent = ""; b.disabled = true; b.textContent = "Salvando…";
+    try {
+      const txt = pacoteEscalacao();
+      await mudarBase((p) => { const l = aba(p, "EQUIPES").find((x) => DRAGON.chave(compDaEquipe(x)) === DRAGON.chave(e.competicao) && DRAGON.chave(nomeTime(x)) === DRAGON.chave(e.nome)); if (l) l["Escalação"] = txt; });
+      escal.equipe = dados.equipes.find((x) => x.id === e.id) || e;
+      aviso("Escalação salva.");
+    } catch (x) { erro.textContent = x.message === "Failed to fetch" ? "Sem internet. A escalação não foi salva." : "Não foi possível salvar: " + x.message; }
+    b.disabled = false; b.textContent = "Salvar escalação";
+  }
+
+  /* ----- PDF ----- */
+  const scriptPdf = (src) => new Promise((ok, falha) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => falha(new Error("não foi possível carregar " + src)); document.head.appendChild(s); });
+  const blobEmDataUrl = (blob) => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(blob); });
+  const imagemPdf = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); if (!/^data:/.test(src)) im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  // Desenha a imagem num quadrado (PNG): "cobrir" recorta em círculo (fotos); "caber" mantém inteira com fundo transparente (escudos).
+  async function quadro(src, lado, modo) {
+    const im = await imagemPdf(src); if (!im) return null;
+    const c = document.createElement("canvas"); c.width = c.height = lado; const x = c.getContext("2d");
+    try {
+      if (modo === "cobrir") {
+        x.beginPath(); x.arc(lado / 2, lado / 2, lado / 2, 0, Math.PI * 2); x.clip(); x.fillStyle = "#262626"; x.fillRect(0, 0, lado, lado);
+        const k = lado / Math.min(im.naturalWidth, im.naturalHeight); x.drawImage(im, (lado - im.naturalWidth * k) / 2, 0, im.naturalWidth * k, im.naturalHeight * k);
+      } else { const k = lado / Math.max(im.naturalWidth, im.naturalHeight); x.drawImage(im, (lado - im.naturalWidth * k) / 2, (lado - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
+      return c.toDataURL("image/png");
+    } catch (e) { return null; } // imagem de outro site sem permissão de leitura
+  }
+  const docDeFotos = (nome) => (fotosPorElenco[nome] = fotosPorElenco[nome] || DRAGON.lerDoc(nome, true).then((d) => (d && d.fotos) || {}).catch(() => { delete fotosPorElenco[nome]; return {}; }));
+  async function fotoDoAtleta(a, lado) {
+    if (/^foto:/.test(a.imagem || "")) { const f = await docDeFotos("fotos-" + DRAGON.slug(a.equipe)); return quadro(f[a.imagem.slice(5)], lado, "cobrir"); }
+    return quadro(DRAGON.imagem(a.imagem, 300), lado, "cobrir");
+  }
+  async function escudoDaEquipe(e, lado) {
+    if (/^escudo:/.test(e.imagem || "")) { const f = await docDeFotos("fotos-escudos"); return quadro(f[e.imagem.slice(7) + "-claro"] || f[e.imagem.slice(7)], lado, "caber"); }
+    return quadro(DRAGON.imagem(e.imagem, 400), lado, "caber");
+  }
+  let recursosPdf = null; // biblioteca, fonte e fundo: carregados uma vez
+  function prepararPdf() {
+    if (!recursosPdf) recursosPdf = (async () => {
+      if (!(window.jspdf && window.jspdf.jsPDF)) await scriptPdf("assets/jspdf.umd.min.js");
+      const [fonte, fundo] = await Promise.all([fetch("assets/saira-condensed-800.ttf").then((r) => r.blob()).then(blobEmDataUrl), fetch("assets/relatorio-fundo.jpg").then((r) => r.blob()).then(blobEmDataUrl)]);
+      return { fonte: fonte.split(",")[1], fundo };
+    })().catch((e) => { recursosPdf = null; throw e; });
+    return recursosPdf;
+  }
+  async function baixarPdfEscalacao() {
+    const b = $("#adv-esc-pdf"), erro = $("#adv-esc-erro"), e = escal.equipe;
+    erro.textContent = ""; b.disabled = true; const rotulo = b.innerHTML; b.textContent = "Gerando PDF…";
+    try {
+      const rec = await prepararPdf();
+      const ids = [...new Set(escal.t.filter(Boolean).concat(escal.p, escal.d.map((x) => x.id)))];
+      const fotos = {}; await Promise.all(ids.map(async (id) => { fotos[id] = await fotoDoAtleta(atletaDe(id), 220); }));
+      const escudo = await escudoDaEquipe(e, 420);
+      const W = 1280, H = 723, doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "pt", format: [W, H], compress: true });
+      doc.addFileToVFS("Saira800.ttf", rec.fonte); doc.addFont("Saira800.ttf", "Saira", "normal");
+      const cor = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+      const texto = (t, x, y, o) => { doc.setFont(o.fonte || "helvetica", o.fonte === "Saira" ? "normal" : o.negrito ? "bold" : "normal"); doc.setFontSize(o.tam); doc.setTextColor(...cor(o.cor || "#141414")); doc.text(String(t), x, y, { align: o.alinhar || "left", charSpace: o.espaco || 0 }); };
+      // texto que encolhe até caber na largura
+      const caber = (t, x, y, larg, o) => { let tam = o.tam; doc.setFont(o.fonte || "helvetica", o.fonte === "Saira" ? "normal" : o.negrito ? "bold" : "normal"); doc.setFontSize(tam); while (tam > 6 && doc.getTextWidth(String(t)) > larg) { tam -= 0.5; doc.setFontSize(tam); } texto(t, x, y, Object.assign({}, o, { tam })); };
+      const opaco = (v) => doc.setGState(new doc.GState({ opacity: v, "stroke-opacity": v }));
+      const video = (a) => { const m = midia(a.video); return m ? m.externo : ""; };
+      const iniciaisPdf = (a, x, y, r) => { doc.setFillColor(...cor("#262626")); doc.circle(x, y, r, "F"); texto(iniciais(a.nome), x, y + r * 0.28, { tam: r * 0.8, negrito: true, cor: "#ff8f7d", alinhar: "center" }); };
+      const marcaVideo = (x, y) => { doc.setFillColor(...cor("#c8281a")); doc.circle(x, y, 7.5, "F"); doc.setFillColor(255, 255, 255); doc.triangle(x - 2.4, y - 3.6, x - 2.4, y + 3.6, x + 3.8, y, "F"); };
+
+      doc.addImage(rec.fundo, "JPEG", 0, 0, W, H);
+      texto("PROVÁVEL ESCALAÇÃO", 41, 54, { tam: 36, negrito: true });
+      texto((e.nome + "  |  " + e.competicao).toUpperCase(), 41.5, 80, { tam: 14, cor: "#6b6b6b" });
+
+      /* coluna da esquerda: equipe, formação e técnico */
+      const cx = 172;
+      if (escudo) doc.addImage(escudo, "PNG", cx - 80, 150, 160, 160);
+      caber(e.nome.toUpperCase(), cx, 356, 250, { fonte: "Saira", tam: 40, alinhar: "center" });
+      texto(escal.f.split("-").join(" - "), cx, 384, { tam: 18, cor: "#6b6b6b", alinhar: "center" });
+      if (escal.tec) {
+        doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, 590, 262, 70, 10, 10, "F");
+        texto("TÉCNICO", 60, 617, { tam: 9.5, cor: "#6b6b6b", espaco: 2.2 });
+        caber(escal.tec.toUpperCase(), 60, 645, 226, { fonte: "Saira", tam: 24 });
+      }
+
+      /* campo */
+      const fx = 348, fy = 112, fw = 520, fh = 556;
+      doc.setFillColor(...cor("#1d4a32")); doc.roundedRect(fx, fy, fw, fh, 14, 14, "F");
+      doc.setFillColor(...cor("#22553a")); for (let i = 0; i < 8; i += 2) doc.rect(fx + 14, fy + 14 + i * (fh - 28) / 8, fw - 28, (fh - 28) / 8, "F");
+      opaco(0.38); doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.4);
+      doc.rect(fx + 14, fy + 14, fw - 28, fh - 28, "S"); doc.line(fx + 14, fy + fh / 2, fx + fw - 14, fy + fh / 2); doc.circle(fx + fw / 2, fy + fh / 2, 46, "S");
+      [[fy + 14, 1], [fy + fh - 14, -1]].forEach(([y, s]) => { doc.rect(fx + fw / 2 - 138, Math.min(y, y + s * 84), 276, 84, "S"); doc.rect(fx + fw / 2 - 66, Math.min(y, y + s * 30), 132, 30, "S"); });
+      opaco(1);
+      const pos = posicoesDaFormacao(escal.f), R = 26, LW = 106, LH = 31;
+      escal.t.forEach((id, i) => {
+        const x = fx + pos[i].x * fw, y = fy + 10 + pos[i].y * (fh - 20), a = atletaDe(id);
+        if (!a) { opaco(0.35); doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.2); doc.circle(x, y + R, R - 2, "S"); opaco(1); return; }
+        if (fotos[id]) doc.addImage(fotos[id], "PNG", x - R, y, R * 2, R * 2); else iniciaisPdf(a, x, y + R, R);
+        doc.setFillColor(...cor("#141414")); doc.roundedRect(x - LW / 2, y + R * 2 - 6, LW, LH, 4, 4, "F");
+        caber(a.nome.toUpperCase(), x, y + R * 2 + 8.500, LW - 10, { fonte: "Saira", tam: 13.5, cor: "#ffffff", alinhar: "center" });
+        texto(linhaEscal(a), x, y + R * 2 + 19.500, { tam: 7.5, cor: "#c4c4c4", alinhar: "center" });
+        const url = video(a);
+        if (url) { marcaVideo(x + R - 5, y + R * 2 - 12); doc.link(x - LW / 2, y, LW, R * 2 + LH - 6, { url }); }
+      });
+
+      /* coluna da direita: possibilidades, dúvidas e ausências */
+      const rx = 906, rw = 334; let y = 126;
+      texto("POSSIBILIDADES", rx, y, { tam: 11, negrito: true, cor: "#c8281a", espaco: 2.6 }); y += 14;
+      if (!escal.p.length) { texto("Nenhuma opção indicada.", rx, y + 14, { tam: 11, cor: "#6b6b6b" }); y += 34; }
+      escal.p.slice(0, 8).forEach((id, k) => {
+        const a = atletaDe(id), cw = (rw - 10) / 2, x = rx + (k % 2) * (cw + 10), cy = y + Math.floor(k / 2) * 66;
+        doc.setFillColor(...cor("#f4f4f6")); doc.setDrawColor(...cor("#dcdce2")); doc.setLineWidth(0.8); doc.roundedRect(x, cy, cw, 58, 8, 8, "FD");
+        if (fotos[id]) doc.addImage(fotos[id], "PNG", x + 7, cy + 7, 44, 44); else iniciaisPdf(a, x + 29, cy + 29, 22);
+        caber(a.nome.toUpperCase(), x + 58, cy + 23, cw - 66, { fonte: "Saira", tam: 15 });
+        texto(a.funcao, x + 58, cy + 35, { tam: 8.5, cor: "#6b6b6b" });
+        caber([a.estatura, a.idade ? a.idade + " anos" : ""].filter(Boolean).join(" – "), x + 58, cy + 46, cw - 66, { tam: 8.5, cor: "#6b6b6b" });
+        const url = video(a); if (url) { marcaVideo(x + 46, cy + 46); doc.link(x, cy, cw, 58, { url }); }
+      });
+      if (escal.p.length) y += Math.ceil(Math.min(8, escal.p.length) / 2) * 66 + 8;
+      y = Math.max(y + 16, 330);
+      texto("DÚVIDAS E AUSÊNCIAS", rx, y, { tam: 11, negrito: true, cor: "#3a3a3a", espaco: 2.6 }); y += 14;
+      if (!escal.d.length) texto("Nenhuma dúvida ou ausência registrada.", rx, y + 14, { tam: 11, cor: "#6b6b6b" });
+      escal.d.slice(0, 8).forEach((d) => {
+        const a = atletaDe(d.id); if (y > 630) return;
+        if (fotos[d.id]) doc.addImage(fotos[d.id], "PNG", rx, y, 30, 30); else iniciaisPdf(a, rx + 15, y + 15, 15);
+        caber(a.nome.toUpperCase(), rx + 38, y + 14, 130, { fonte: "Saira", tam: 14 });
+        texto(a.funcao, rx + 38, y + 25, { tam: 8, cor: "#6b6b6b" });
+        if (d.m) caber(d.m, rx + rw, y + 19, 150, { tam: 10, cor: "#3a3a3a", alinhar: "right" });
+        const url = video(a); if (url) doc.link(rx, y, rw, 30, { url });
+        y += 38;
+      });
+      if (ids.some((id) => video(atletaDe(id)))) { marcaVideo(rx + 7.5, 655); texto("Clique no atleta para abrir o vídeo.", rx + 20, 658.500, { tam: 9, cor: "#6b6b6b" }); }
+      doc.setProperties({ title: "Provável escalação - " + e.nome, subject: e.competicao, author: "Atlético Clube Goianiense" });
+      doc.save("escalacao-" + DRAGON.slug(e.nome) + ".pdf");
+    } catch (x) { erro.textContent = "Não foi possível gerar o PDF: " + (x.message || x); }
+    b.disabled = false; b.innerHTML = rotulo;
   }
 
   /* ---------- importar planilha de adversários (só administradores) ----------

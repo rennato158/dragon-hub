@@ -11,6 +11,8 @@ Mesmas funções do Dimas HUB, com a identidade do DRAGON (preto, branco e verme
   incorporada do app DRAGON Adversários. Os dados ficam na coleção `adversarios` do Firestore.
 - `assets/modelo-adversarios.xlsx` — planilha padrão para importar equipes e atletas na aba Adversários
   (Adversários > Importar planilha).
+- `assets/jspdf.umd.min.js`, `assets/relatorio-fundo.jpg`, `assets/saira-condensed-800.ttf` — biblioteca (jsPDF, licença MIT),
+  fundo e fonte do PDF da provável escalação (Adversários > equipe > Provável escalação).
 - `glossario.js` — glossário que mostra em português os descritores das XML (Wyscout). Correções da comissão
   ficam em `settings/glossario` no Firestore.
 - `assets/` — ícones, logotipos, capa padrão e o recorte de MP4 (`cut.js`).
