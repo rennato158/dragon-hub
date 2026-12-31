@@ -1151,6 +1151,7 @@ const DRAGON = (function () {
   const escal = { equipe: null, lista: [], f: "4-3-3", t: [], p: [], d: [], tec: "", tf: "", tfSrc: null, alvo: null, xy: {}, z: {}, sel: null, arrastou: false }; // xy: posições arrastadas à mão (por vaga); z: tamanho da foto (por vaga) // tf: foto do técnico guardada ("fotoq:chave"); tfSrc: foto nova ainda não salva
   const atletaDe = (id) => escal.lista.find((a) => a.id === id) || null;
   const linhaEscal = (a) => [a.estatura ? a.estatura.replace(" m", "") : "", a.idade ? a.idade + " anos" : "", /^canhot/i.test(a.pe) ? "E" : /^ambi/i.test(a.pe) ? "A" : ""].filter(Boolean).join(" · ");
+  const Y_MIN = -0.1; // ao arrastar, o atleta (o goleiro, por exemplo) pode passar um pouco da linha de cima do campo
   const limite = (v, a, b) => Math.min(b, Math.max(a, v));
   // Posição de cada vaga: a da formação, a não ser que tenha sido arrastada à mão.
   const posicoesDaEscalacao = () => posicoesDaFormacao(escal.f).map((p, i) => escal.xy[i] || p);
@@ -1165,7 +1166,7 @@ const DRAGON = (function () {
     escal.xy = {}; escal.z = {}; escal.sel = null;
     for (let i = 0; i < 11; i++) {
       const p = g.xy && g.xy[i], z = g.z && +g.z[i];
-      if (p && isFinite(+p.x) && isFinite(+p.y)) escal.xy[i] = { x: limite(+p.x, 0.1, 0.9), y: limite(+p.y, 0, 0.84) };
+      if (p && isFinite(+p.x) && isFinite(+p.y)) escal.xy[i] = { x: limite(+p.x, 0.1, 0.9), y: limite(+p.y, Y_MIN, 0.84) };
       if (z && z !== 1) escal.z[i] = limite(z, 0.6, 1.6);
     }
   }
@@ -1209,7 +1210,7 @@ const DRAGON = (function () {
   // Barra abaixo do campo: ajustes do atleta tocado (tamanho da foto, troca, posição).
   function ajusteHtml() {
     const i = escal.sel, a = i == null ? null : atletaDe(escal.t[i]), mexido = Object.keys(escal.xy).length || Object.keys(escal.z).length;
-    if (!a) return '<div class="esc-ajuste"><span class="suave">Arraste um atleta para reposicionar. Toque nele para ajustar a foto.</span>' + (mexido ? '<button type="button" class="botao contorno mini" data-restaurar>Restaurar tudo</button>' : "") + "</div>";
+    if (!a) return mexido ? '<div class="esc-ajuste so-botao"><button type="button" class="botao contorno mini" data-restaurar>Restaurar tudo</button></div>' : "";
     const z = Math.round((escal.z[i] || 1) * 100);
     return '<div class="esc-ajuste"><b>' + esc(a.nome) + '</b><label>Tamanho da foto<input type="range" min="60" max="160" step="5" value="' + z + '" data-zoom><output>' + z + '%</output></label>' +
       '<span class="esc-ajuste-botoes"><button type="button" class="botao contorno mini" data-trocar>Trocar atleta</button>' +
@@ -1224,7 +1225,7 @@ const DRAGON = (function () {
     const mover = (e) => {
       if (!moveu && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
       if (!moveu) { moveu = true; v.classList.add("arrastando"); try { v.setPointerCapture(ev.pointerId); } catch (x) {} }
-      p = { x: +limite((e.clientX - dx - cx.left) / cx.width, 0.1, 0.9).toFixed(4), y: +limite((e.clientY - dy - cx.top) / cx.height, 0, 0.84).toFixed(4) };
+      p = { x: +limite((e.clientX - dx - cx.left) / cx.width, 0.1, 0.9).toFixed(4), y: +limite((e.clientY - dy - cx.top) / cx.height, Y_MIN, 0.84).toFixed(4) };
       v.style.left = (p.x * 100).toFixed(2) + "%"; v.style.top = (p.y * 100).toFixed(2) + "%"; e.preventDefault();
     };
     const soltar = () => {
@@ -1392,7 +1393,7 @@ const DRAGON = (function () {
       }
 
       /* campo */
-      const fx = 383, fy = 112, fw = 450, fh = 556; // mesma proporção do campo da referência
+      const fx = 390, fy = 128, fw = 436, fh = 539; // campo mais baixo: sobra espaço em cima para o goleiro passar da linha // mesma proporção do campo da referência
       doc.setFillColor(...cor("#e9e9ec")); doc.roundedRect(fx, fy, fw, fh, 14, 14, "F"); // campo monocromático (cinza)
       doc.setFillColor(...cor("#f2f2f4")); for (let i = 0; i < 8; i += 2) doc.rect(fx + 14, fy + 14 + i * (fh - 28) / 8, fw - 28, (fh - 28) / 8, "F");
       doc.setDrawColor(...cor("#b4b4bc")); doc.setLineWidth(1.3);
