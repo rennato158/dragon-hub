@@ -1822,15 +1822,15 @@ const DRAGON = (function () {
     } else if (l) { const t = bpTitulo(l); lado = '<p class="esc-formacao bp-tipo">' + esc(t.tipo) + "</p>"; }
     const botoes = '<div class="esc-botoes">' + (l ? '<button type="button" class="botao" id="adv-bp-pdf">' + IC_PDF + "Baixar PDF</button>" : "") +
       (adm && (l || (e.bolasParadas && e.bolasParadas !== "[]")) ? '<button type="button" class="botao contorno" id="adv-bp-salvar">Salvar bolas paradas</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-excluir>Excluir este lance</button>' : "") + '</div><p class="erro" id="adv-bp-erro" role="alert"></p>';
-    if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + '"></div>' + (adm ? bpSelHtml(l) : "") +
-      (adm ? '<div class="bp-analise"><h3>Análise do lance</h3>' + BP_AN.map(([k, n]) => "<label>" + n + '<textarea class="bp-obs" rows="2" maxlength="400" data-bp-an="' + k + '">' + esc(bpTexto(l, k)) + "</textarea></label>").join("") + "</div>"
-        : BP_AN.some(([k]) => bpTexto(l, k).trim()) ? '<div class="bp-analise ler">' + BP_AN.filter(([k]) => bpTexto(l, k).trim()).map(([k, n]) => "<p><b>" + n + ":</b> " + esc(bpTexto(l, k)) + "</p>").join("") + "</div>" : "");
+    if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + '"></div>' + (adm ? bpSelHtml(l) : "");
     else meio = '<p class="suave bp-vazio">' + (adm ? "Nenhum lance registrado. Crie o primeiro:" : "Nenhuma bola parada registrada para esta equipe.") + "</p>" + (bp.lances.length ? "" : novos);
+    const analise = !l ? "" : (adm ? '<div class="bp-analise"><h3>Análise do lance</h3>' + BP_AN.map(([k, n]) => "<label>" + n + '<textarea class="bp-obs" rows="2" maxlength="400" data-bp-an="' + k + '">' + esc(bpTexto(l, k)) + "</textarea></label>").join("") + "</div>"
+        : BP_AN.some(([k]) => bpTexto(l, k).trim()) ? '<div class="bp-analise ler">' + BP_AN.filter(([k]) => bpTexto(l, k).trim()).map(([k, n]) => "<p><b>" + n + ":</b> " + esc(bpTexto(l, k)) + "</p>").join("") + "</div>" : "");
     const lista = bp.lances.map((x, k) => { const t = bpTitulo(x); return '<button type="button" class="esc-cartao bp-lance' + (k === bp.i ? " ativa" : "") + '" data-bp-ir="' + k + '"><span class="bp-mini">' + bpSvg(x, { claro, mini: true, topo: 20 }) + "</span><span><b>" + esc(x.n || BP_TIPOS[x.tipo]) + "</b><small>" + esc((t.t || t.tipo) + (x.video ? " · ▶" : "")) + "</small></span></button>"; }).join("");
     const video = !l ? "" : adm ? '<h3>Vídeo do lance</h3><input type="url" id="adv-bp-video" class="bp-video" placeholder="Cole o link do vídeo (Drive, YouTube…)" value="' + esc(l.video) + '">'
       : l.video && midia(l.video) ? '<h3>Vídeo do lance</h3><a class="botao contorno" target="_blank" rel="noopener" href="' + esc(midia(l.video).externo) + '">▶ Ver vídeo do lance</a>' : "";
     c.innerHTML = "<header><b>Bolas paradas — " + esc(e.nome) + '</b><button type="button" class="icone esc-tema" data-bp-claro title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro">' + IC_TEMA + '</button><button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
-      '<div class="esc-corpo bp-corpo"><aside class="esc-lado bp-lado">' + lado + botoes + '</aside><div class="esc-campo-caixa bp-meio">' + meio + '</div><aside class="esc-listas">' + (bp.lances.length ? "<h3>Lances</h3>" + lista + novos : "") + video + "</aside></div>";
+      '<div class="esc-corpo bp-corpo"><aside class="esc-lado bp-lado">' + lado + botoes + '</aside><div class="esc-campo-caixa bp-meio">' + meio + '</div><aside class="esc-listas">' + (bp.lances.length ? "<h3>Lances</h3>" + lista + novos : "") + video + analise + "</aside></div>";
     bpPintarCampo();
   }
   function bpPonto(ev) {

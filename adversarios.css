@@ -388,6 +388,9 @@
 .adv .camada.bolas.clara .bp-analise.ler p { color: #3a3a3a; }
 .adv .camada.bolas.clara .bp-analise.ler b { color: #141414; }
 @media (max-width: 700px) { .adv .bp-analise { grid-template-columns: 1fr; } }
+.adv .esc-listas .bp-analise { grid-template-columns: 1fr; margin-top: 6px; }
+.adv .esc-listas .bp-analise h3 { margin-top: 10px; }
+.adv .esc-listas .bp-analise.ler { margin-top: 12px; }
 .adv .esc-tec-foto { display: flex; align-items: center; gap: 8px; width: 100%; }
 .adv .esc-tec-foto .avatar { width: 54px; height: 54px; background: #1b1b1b; border: 1px dashed #2a2a2a; flex: none; }
 .adv .esc-tec-foto label.botao { flex: 1; display: inline-flex; justify-content: center; width: auto; text-transform: none; letter-spacing: 0; font-size: 12px; color: #fff; text-align: center; }
