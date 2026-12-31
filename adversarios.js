@@ -1209,28 +1209,27 @@ const DRAGON = (function () {
     temaEscalacao(); desenharEscalacao(); fecharCamadas(); c.classList.add("aberta");
   }
   function desenharEscalacao() {
-    const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaEscalacao();
-    const vaga = (id, i) => { const a = atletaDe(id);
-      return '<button type="button" class="esc-vaga' + (a ? "" : " vazia") + (escal.sel === i ? " sel" : "") + '" style="left:' + (pos[i].x * 100).toFixed(2) + "%;top:" + (pos[i].y * 100).toFixed(2) + "%;--z:" + (escal.z[i] || 1) + '" data-vaga="' + i + '">' +
+    const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaEscalacao(), adm = ehAdmin(); // quem não é administrador só vê a escalação e baixa o PDF
+    const vaga = (id, i) => { const a = atletaDe(id); if (!a && !adm) return "";
+      return '<button type="button" class="esc-vaga' + (a ? "" : " vazia") + (adm ? "" : " fixa") + (escal.sel === i ? " sel" : "") + '" style="left:' + (pos[i].x * 100).toFixed(2) + "%;top:" + (pos[i].y * 100).toFixed(2) + "%;--z:" + (escal.z[i] || 1) + '" data-vaga="' + i + '">' +
         (a ? fotoEscalHtml(a) : '<span class="avatar">+</span>') + '<span class="esc-rotulo"><b>' + esc(a ? a.nome : i === 0 ? "Goleiro" : "Escolher") + "</b>" + (a ? "<small>" + esc(linhaEscal(a)) + (midia(a.video) ? " · ▶" : "") + "</small>" : "") + "</span></button>"; };
-    const cartao = (id, k) => { const a = atletaDe(id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + "</b><small>" + esc([a.funcao, linhaEscal(a)].filter(Boolean).join(" · ")) + '</small></span><button type="button" class="icone" data-tirar-p="' + k + '" aria-label="Tirar">×</button></div>'; };
-    const duvida = (x, k) => { const a = atletaDe(x.id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + '</b><input type="text" data-motivo="' + k + '" value="' + esc(x.m) + '" placeholder="Motivo (lesão, suspensão, dúvida…)" maxlength="60"></span><button type="button" class="icone" data-tirar-d="' + k + '" aria-label="Tirar">×</button></div>'; };
+    const cartao = (id, k) => { const a = atletaDe(id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + "</b><small>" + esc([a.funcao, linhaEscal(a)].filter(Boolean).join(" · ")) + '</small></span>' + (adm ? '<button type="button" class="icone" data-tirar-p="' + k + '" aria-label="Tirar">×</button>' : "") + "</div>"; };
+    const duvida = (x, k) => { const a = atletaDe(x.id); return '<div class="esc-cartao">' + avatar(a, 120) + "<span><b>" + esc(a.nome) + "</b>" + (adm ? '<input type="text" data-motivo="' + k + '" value="' + esc(x.m) + '" placeholder="Motivo (lesão, suspensão, dúvida…)" maxlength="60">' : "<small>" + esc(x.m) + "</small>") + "</span>" + (adm ? '<button type="button" class="icone" data-tirar-d="' + k + '" aria-label="Tirar">×</button>' : "") + "</div>"; };
     c.innerHTML = "<header><b>Provável escalação — " + esc(e.nome) + '</b><button type="button" class="icone esc-tema" data-esc-tema title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro">' + IC_TEMA + '</button><button type="button" class="icone" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
       '<div class="esc-corpo"><aside class="esc-lado"><span class="escudo">' + arte(e.imagem, e.nome, 300) + '</span><h2 class="titulo">' + esc(e.nome) + '</h2><p class="suave">' + esc(e.competicao) + "</p>" +
-      '<label>Formação<select id="adv-esc-formacao">' + Object.keys(FORMACOES).map((f) => "<option" + (f === escal.f ? " selected" : "") + ">" + f + "</option>").join("") + "</select></label>" +
+      (adm ? '<label>Formação<select id="adv-esc-formacao">' + Object.keys(FORMACOES).map((f) => "<option" + (f === escal.f ? " selected" : "") + ">" + f + "</option>").join("") + "</select></label>" +
       '<label>Técnico<input type="text" id="adv-esc-tecnico" value="' + esc(escal.tec) + '" placeholder="Nome do técnico" maxlength="40"></label>' +
       '<div class="esc-tec-foto"><span class="avatar quadrada">' + (escal.tfSrc ? '<img alt="" src="' + escal.tfSrc + '">' : escal.tf ? '<img alt="" hidden data-foto="' + esc(escal.tf.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(e.elenco)) + '">' : "") + '</span>' +
       '<label class="botao contorno mini" for="adv-esc-tec-arq">' + (escal.tfSrc || escal.tf ? "Trocar foto do técnico" : "Foto do técnico") + '<input type="file" id="adv-esc-tec-arq" accept="image/*" hidden></label>' +
       (escal.tfSrc || escal.tf ? '<button type="button" class="icone" data-tirar-tec aria-label="Tirar a foto do técnico">×</button>' : "") + "</div>" +
       (escal.tfIm && escal.tfAberto ? '<div class="esc-tec-corte"><canvas id="adv-esc-tec-tela" width="300" height="300" aria-label="Arraste para posicionar a foto do técnico"></canvas><label>Zoom<input type="range" id="adv-esc-tec-zoom" min="0.5" max="4" step="0.01" value="' + escal.tfC.z + '"></label><button type="button" class="botao contorno mini" data-tec-ok>Concluir corte</button></div>'
-        : escal.tfSrc || escal.tf ? '<button type="button" class="botao contorno mini esc-tec-ajustar" data-tec-ajustar>Ajustar corte da foto</button>' : "") +
-      '<p class="suave esc-dica">Toque numa posição para escolher o atleta. Arraste para reposicionar.</p>' +
+        : escal.tfSrc || escal.tf ? '<button type="button" class="botao contorno mini esc-tec-ajustar" data-tec-ajustar>Ajustar corte da foto</button>' : "")
+        : '<p class="esc-formacao">' + esc(escal.f.split("-").join(" - ")) + "</p>" + (escal.tec || escal.tf ? '<div class="esc-tec-foto so-ver">' + (escal.tf ? '<span class="avatar quadrada"><img alt="" hidden data-foto="' + esc(escal.tf.slice(6)) + '" data-doc="' + esc("fotosq-" + DRAGON.slug(e.elenco)) + '"></span>' : "") + "<span><small>Técnico</small><b>" + esc(escal.tec) + "</b></span></div>" : "")) +
       '<div class="esc-botoes"><button type="button" class="botao" id="adv-esc-pdf">' + IC_PDF + "Baixar PDF</button>" +
-      (ehAdmin() ? '<button type="button" class="botao contorno" id="adv-esc-salvar">Salvar escalação</button>' : "") +
-      '<button type="button" class="botao contorno" id="adv-esc-limpar">Limpar</button></div><p class="entrada-erro" id="adv-esc-erro" role="alert"></p></aside>' +
-      '<div class="esc-campo-caixa"><div class="esc-campo"><i class="l-meio"></i><i class="l-circulo"></i><i class="l-area a1"></i><i class="l-area a2"></i><i class="l-peq p1"></i><i class="l-peq p2"></i>' + escal.t.map(vaga).join("") + "</div>" + ajusteHtml() + "</div>" +
-      '<aside class="esc-listas"><h3>Possibilidades</h3>' + (escal.p.map(cartao).join("") || '<p class="suave">Nenhuma opção indicada.</p>') + '<button type="button" class="botao contorno mini" data-somar="p">+ Adicionar</button>' +
-      "<h3>Dúvidas e ausências</h3>" + (escal.d.map(duvida).join("") || '<p class="suave">Nenhuma dúvida ou ausência registrada.</p>') + '<button type="button" class="botao contorno mini" data-somar="d">+ Adicionar</button></aside></div>';
+      (adm ? '<button type="button" class="botao contorno" id="adv-esc-salvar">Salvar escalação</button><button type="button" class="botao contorno" id="adv-esc-limpar">Limpar</button>' : "") + '</div><p class="entrada-erro" id="adv-esc-erro" role="alert"></p></aside>' +
+      '<div class="esc-campo-caixa"><div class="esc-campo"><i class="l-meio"></i><i class="l-circulo"></i><i class="l-area a1"></i><i class="l-area a2"></i><i class="l-peq p1"></i><i class="l-peq p2"></i>' + escal.t.map(vaga).join("") + "</div>" + (adm ? ajusteHtml() : "") + "</div>" +
+      '<aside class="esc-listas"><h3>Possibilidades</h3>' + (escal.p.map(cartao).join("") || '<p class="suave">Nenhuma opção indicada.</p>') + (adm ? '<button type="button" class="botao contorno mini" data-somar="p">+ Adicionar</button>' : "") +
+      "<h3>Dúvidas e ausências</h3>" + (escal.d.map(duvida).join("") || '<p class="suave">Nenhuma dúvida ou ausência registrada.</p>') + (adm ? '<button type="button" class="botao contorno mini" data-somar="d">+ Adicionar</button>' : "") + "</aside></div>";
     pintarFotos();
     const tc = $("#adv-esc-tec-tela");
     if (tc && escal.tfIm) { // arrastar a foto do técnico dentro do quadro
@@ -1268,7 +1267,7 @@ const DRAGON = (function () {
   }
   // Arrastar um atleta no campo: a posição nova vale na tela e no PDF.
   function arrastarEscalacao(ev) {
-    const v = ev.target.closest("[data-vaga]"), campo = v && v.closest(".esc-campo"); if (!v || ev.button > 0) return;
+    const v = ev.target.closest("[data-vaga]"), campo = v && v.closest(".esc-campo"); if (!v || ev.button > 0 || !ehAdmin()) return;
     const i = +v.dataset.vaga, cx = campo.getBoundingClientRect(), vx = v.getBoundingClientRect();
     const dx = ev.clientX - (vx.left + vx.width / 2), dy = ev.clientY - vx.top, x0 = ev.clientX, y0 = ev.clientY; let moveu = false, p = null;
     const mover = (e) => {
@@ -1311,6 +1310,8 @@ const DRAGON = (function () {
     const q = (s) => ev.target.closest(s);
     if (escal.arrastou) { ev.preventDefault(); return; }
     if (q("[data-esc-tema]")) { if (window.DragonTema) window.DragonTema.alternar(); temaEscalacao(); }
+    else if (q("#adv-esc-pdf")) baixarPdfEscalacao();
+    else if (!ehAdmin()) return;
     else if (q("[data-vaga]")) { const i = +q("[data-vaga]").dataset.vaga; if (escal.t[i]) { escal.sel = escal.sel === i ? null : i; desenharEscalacao(); } else escolherAtleta({ tipo: "t", i }); }
     else if (q("[data-trocar]")) { if (escal.sel != null) escolherAtleta({ tipo: "t", i: escal.sel }); }
     else if (q("[data-original]")) { delete escal.xy[escal.sel]; delete escal.z[escal.sel]; desenharEscalacao(); }
@@ -1327,10 +1328,9 @@ const DRAGON = (function () {
     }
     else if (q("#adv-esc-limpar")) { escal.t = Array(11).fill(null); escal.p = []; escal.d = []; escal.xy = {}; escal.z = {}; escal.sel = null; desenharEscalacao(); }
     else if (q("#adv-esc-salvar")) salvarEscalacao();
-    else if (q("#adv-esc-pdf")) baixarPdfEscalacao();
   }
   function digitouEscalacao(ev) {
-    const el = ev.target;
+    const el = ev.target; if (!ehAdmin()) return;
     if (el.id === "adv-esc-formacao" && ev.type === "change") { escal.f = el.value; escal.xy = {}; escal.sel = null; desenharEscalacao(); } // formação nova: voltam as posições dela
     else if (el.dataset.zoom != null && escal.sel != null) {
       const z = limite(+el.value / 100, 0.6, 1.6), v = $('#adv-escalacao [data-vaga="' + escal.sel + '"]');
