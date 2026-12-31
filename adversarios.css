@@ -406,6 +406,14 @@
 .adv .bp-janela .bp-obs { background: var(--panel2); border-color: var(--line); color: var(--text); }
 .adv .bp-janela .bp-fecha { margin-top: 16px; }
 .adv .bp-lembrete { text-align: center; font-size: 12.5px; }
+.adv .bp-cam { display: grid; gap: 5px; margin-bottom: 4px; }
+.adv .bp-cam > span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #a3a3a3; }
+.adv .bp-cam-cores { display: flex; gap: 14px; }
+.adv .bolas .bp-lado .bp-cam-cores label { display: inline-flex; width: auto; align-items: center; gap: 6px; font-size: 11px; }
+.adv .bolas .bp-lado .bp-cam-cores input[type=color] { width: 34px; min-height: 0; height: 26px; padding: 0; border: 1px solid #3a3a3a; border-radius: 6px; background: none; cursor: pointer; }
+.adv .bp-lado small.suave { font-size: 12px; }
+.adv .camada.bolas.clara .bp-cam > span { color: #6b6b6b; }
+.adv .camada.bolas.clara .bp-lado .bp-cam-cores input[type=color] { border-color: #c4c4cc; }
 .adv .esc-tec-foto { display: flex; align-items: center; gap: 8px; width: 100%; }
 .adv .esc-tec-foto .avatar { width: 54px; height: 54px; background: #1b1b1b; border: 1px dashed #2a2a2a; flex: none; }
 .adv .esc-tec-foto label.botao { flex: 1; display: inline-flex; justify-content: center; width: auto; text-transform: none; letter-spacing: 0; font-size: 12px; color: #fff; text-align: center; }
