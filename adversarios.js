@@ -1646,6 +1646,8 @@ const DRAGON = (function () {
   const BP_F = { z: ["Zona", "zona", "zona"], i: ["Individual", "individual", "individuais"], r: ["Rebote", "rebote", "rebotes"], c: ["Curta", "na curta", "na curta"], b: ["Barreira", "", ""], g: ["Goleiro", "", ""], s: ["Sem função", "", ""] };
   const BP_TIPOS = { esc: "Escanteio", lat: "Falta lateral", dir: "Falta direta" };
   const BP_CORES = [["#c8281a", "Vermelho"], ["auto", "Preto ou branco"], ["#f5b301", "Amarelo"], ["#2f7df6", "Azul"], ["#19a05a", "Verde"]];
+  // Campos da análise escrita de cada lance (aparecem na tela e no PDF).
+  const BP_AN = [["est", "Estrutura"], ["mov", "Movimentações"], ["zon", "Zona de ataque"], ["reb", "Rebote"], ["tra", "Comportamento em transições"], ["obs", "Observação"]];
   const BP_H = 42, BP_TOPO = 30, BP_MAX = 12;
   // Marcações prontas (lado direito; no esquerdo, espelha): função + posição dos dez de linha.
   const BP_PRONTAS = {
@@ -1672,7 +1674,7 @@ const DRAGON = (function () {
         at: (l.at || []).filter((a) => a && bpAtleta(a.id)).map((a) => ({ id: a.id, f: BP_F[a.f] ? a.f : "s", x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 20), d: a.d ? 1 : 0 })),
         adv: (l.adv || []).map((a, k) => ({ n: String(a.n == null ? k + 1 : a.n).slice(0, 2), x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 28) })),
         setas: (l.setas || []).map((t) => ({ a: bpXY(t.a, [30, 20]), b: bpXY(t.b, [36, 14]), c: bpXY(t.c, [33, 17]), cor: /^#[0-9a-f]{6}$/i.test(t.cor || "") ? t.cor : "auto", tr: t.tr ? 1 : 0 })),
-        obs: String(l.obs || ""), video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0 };
+        obs: String(l.obs || ""), an: Object.fromEntries(BP_AN.slice(0, 5).map(([k]) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0 };
     });
   }
   const bpPontos = (txt) => txt.split(" ").map((p) => { const f = /^[a-z]/.test(p) ? p[0] : "", n = p.slice(f ? 1 : 0).split(","); return { f, x: +n[0], y: +n[1] }; });
@@ -1690,7 +1692,7 @@ const DRAGON = (function () {
     return base + " " + (bp.lances.filter((l) => l.tipo === tipo && l.fase === fase).length + 1);
   }
   function bpNovo(tipo) {
-    const l = { n: bpNomeNovo(tipo, "def"), tipo, fase: "def", lado: "d", bola: BP_BOLA[tipo].slice(), at: [], adv: [], setas: [], obs: "", video: "", cone: tipo === "dir" ? 1 : 0, circ: tipo === "dir" ? 1 : 0 };
+    const l = { n: bpNomeNovo(tipo, "def"), tipo, fase: "def", lado: "d", bola: BP_BOLA[tipo].slice(), at: [], adv: [], setas: [], obs: "", an: {}, video: "", cone: tipo === "dir" ? 1 : 0, circ: tipo === "dir" ? 1 : 0 };
     // atletas: os onze da provável escalação salva; sem ela, um goleiro e os primeiros do elenco
     let ids = []; try { ids = ((JSON.parse(bp.equipe.escalacao || "{}") || {}).t || []).filter(bpAtleta); } catch (e) {}
     if (ids.length < 11) { const gol = bp.lista.filter((a) => /goleir/i.test(a.funcao)), linha = bp.lista.filter((a) => !/goleir/i.test(a.funcao)); ids = gol.slice(0, 1).concat(linha).slice(0, 11).map((a) => a.id); }
@@ -1721,6 +1723,7 @@ const DRAGON = (function () {
     ints.forEach(([a, b]) => { if (b > fim) { soma += b - Math.max(a, fim); fim = b; } });
     return Math.round((soma / 7.32) * 100);
   }
+  const bpTexto = (l, k) => (k === "obs" ? l.obs : (l.an && l.an[k]) || "") || "";
   function bpContagem(l) { const n = {}; l.at.forEach((a) => { n[a.f] = (n[a.f] || 0) + 1; }); n.dt = l.at.filter((a) => a.f === "b" && a.d).length; n.bar = (n.b || 0) - n.dt; return n; }
   // Título automático: "6 zona · 2 individuais · 2 rebotes" e a linha de apoio.
   function bpTitulo(l) {
@@ -1814,7 +1817,8 @@ const DRAGON = (function () {
     const botoes = '<div class="esc-botoes">' + (l ? '<button type="button" class="botao" id="adv-bp-pdf">' + IC_PDF + "Baixar PDF</button>" : "") +
       (adm && (l || (e.bolasParadas && e.bolasParadas !== "[]")) ? '<button type="button" class="botao contorno" id="adv-bp-salvar">Salvar bolas paradas</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-excluir>Excluir este lance</button>' : "") + '</div><p class="erro" id="adv-bp-erro" role="alert"></p>';
     if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + '"></div>' + (adm ? bpSelHtml(l) : "") +
-      (adm ? '<textarea id="adv-bp-obs" class="bp-obs" rows="2" maxlength="400" placeholder="Observação do lance (aparece no PDF)">' + esc(l.obs) + "</textarea>" : l.obs ? '<p class="bp-obs ler">' + esc(l.obs) + "</p>" : "");
+      (adm ? '<div class="bp-analise"><h3>Análise do lance</h3>' + BP_AN.map(([k, n]) => "<label>" + n + '<textarea class="bp-obs" rows="2" maxlength="400" data-bp-an="' + k + '">' + esc(bpTexto(l, k)) + "</textarea></label>").join("") + "</div>"
+        : BP_AN.some(([k]) => bpTexto(l, k).trim()) ? '<div class="bp-analise ler">' + BP_AN.filter(([k]) => bpTexto(l, k).trim()).map(([k, n]) => "<p><b>" + n + ":</b> " + esc(bpTexto(l, k)) + "</p>").join("") + "</div>" : "");
     else meio = '<p class="suave bp-vazio">' + (adm ? "Nenhum lance registrado. Crie o primeiro:" : "Nenhuma bola parada registrada para esta equipe.") + "</p>" + (bp.lances.length ? "" : novos);
     const lista = bp.lances.map((x, k) => { const t = bpTitulo(x); return '<button type="button" class="esc-cartao bp-lance' + (k === bp.i ? " ativa" : "") + '" data-bp-ir="' + k + '"><span class="bp-mini">' + bpSvg(x, { claro, mini: true, topo: 20 }) + "</span><span><b>" + esc(x.n || BP_TIPOS[x.tipo]) + "</b><small>" + esc((t.t || t.tipo) + (x.video ? " · ▶" : "")) + "</small></span></button>"; }).join("");
     const video = !l ? "" : adm ? '<h3>Vídeo do lance</h3><input type="url" id="adv-bp-video" class="bp-video" placeholder="Cole o link do vídeo (Drive, YouTube…)" value="' + esc(l.video) + '">'
@@ -1903,7 +1907,7 @@ const DRAGON = (function () {
     const el = ev.target, l = bp.lances[bp.i]; if (!l || !ehAdmin()) return;
     const [tp, ix] = (bp.sel || "").split(":"), k = +ix;
     if (el.id === "adv-bp-nome") { l.n = el.value; if (ev.type === "change") bpDesenhar(); else bpPintarCampo(); }
-    else if (el.id === "adv-bp-obs") l.obs = el.value;
+    else if (el.dataset.bpAn) { if (el.dataset.bpAn === "obs") l.obs = el.value; else { l.an = l.an || {}; l.an[el.dataset.bpAn] = el.value; } }
     else if (el.id === "adv-bp-video") { l.video = el.value.trim(); if (ev.type === "change") bpDesenhar(); }
     else if (el.dataset.bpEl) { l[el.dataset.bpEl] = el.checked ? 1 : 0; bpDesenhar(); }
     else if (el.dataset.bpNum != null) { if (tp === "adv" && l.adv[k]) { l.adv[k].n = el.value.replace(/[^0-9A-Za-z]/g, "").slice(0, 2); bpPintarCampo(); } }
@@ -1945,11 +1949,24 @@ const DRAGON = (function () {
         y += 12;
         const leg = [["z", "#141414", "#141414"], ["i", "#ffffff", "#141414"], ["r", "#8a8a8a", "#8a8a8a"], ["c", "#ffffff", "#8a8a8a"], ["b", "#3a3a3a", "#9a9a9a"]].filter((x) => n[x[0]]).map((x) => [BP_F[x[0]][0] + (x[0] === "b" && n.dt ? " (" + n.dt + (n.dt > 1 ? " deitados)" : " deitado)") : ""), x[1], x[2], n[x[0]]]);
         if (l.adv.length) leg.push(["Adversário", "#c8281a", "#c8281a", l.adv.length]);
-        leg.forEach(([nome, f, c, q]) => { doc.setFillColor(...cor(f)); doc.setDrawColor(...cor(c)); doc.setLineWidth(1.6); doc.circle(49, y - 4, 7, "FD"); texto(nome, 66, y, { tam: 12 }); texto(String(q), 371, y, { fonte: "Saira", tam: 15, alinhar: "right" }); y += 23; });
-        if (l.obs) { y += 6; fonte({ tam: 11.5 }); const ls = doc.splitTextToSize(l.obs, 302).slice(0, 9), alt = 40 + ls.length * 15.5;
-          doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, y, 330, alt, 10, 10, "F"); texto("OBSERVAÇÃO", 55, y + 20, { tam: 8.5, negrito: true, cor: "#c8281a", espaco: 2 }); fonte({ tam: 11.5, cor: "#141414" }); doc.text(ls, 55, y + 38, { lineHeightFactor: 1.35 }); y += alt + 12; }
+        leg.forEach(([nome, f, c, q]) => { doc.setFillColor(...cor(f)); doc.setDrawColor(...cor(c)); doc.setLineWidth(1.6); doc.circle(49, y - 4, 7, "FD"); texto(nome, 66, y, { tam: 12 }); texto(String(q), 371, y, { fonte: "Saira", tam: 15, alinhar: "right" }); y += 20; });
+        const an = BP_AN.filter(([q]) => bpTexto(l, q).trim());
+        if (an.length) { // análise escrita: rótulo em negrito e o texto; encolhe a letra se não couber
+          y += 4; const topoAn = y, fim = l.video ? 606 : 650;
+          for (const tam of [11, 10, 9, 8]) {
+            const blocos = an.map(([q, nome]) => { fonte({ tam }); return [nome.toUpperCase(), doc.splitTextToSize(bpTexto(l, q).replace(/\s+/g, " ").trim(), 302)]; });
+            const alt = blocos.reduce((v, x) => v + 11 + x[1].length * tam * 1.3 + 5, 20);
+            if (topoAn + alt > fim && tam > 8) continue;
+            doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(41, topoAn, 330, Math.min(alt, fim - topoAn), 10, 10, "F"); y = topoAn + 19;
+            for (const [nome, ls] of blocos) {
+              const cabem = Math.floor((fim - 4 - y - 11) / (tam * 1.3)); if (cabem < 1) break;
+              texto(nome, 55, y, { tam: 8, negrito: true, cor: "#c8281a", espaco: 1.6 }); fonte({ tam, cor: "#141414" }); const usar = ls.slice(0, cabem); doc.text(usar, 55, y + 12, { lineHeightFactor: 1.3 }); y += 11 + usar.length * tam * 1.3 + 5;
+            }
+            y = Math.min(topoAn + alt, fim) + 12; break;
+          }
+        }
         const m = l.video ? midia(l.video) : null;
-        if (m && m.externo && y < 640) { doc.setFillColor(...cor("#141414")); doc.roundedRect(41, y, 178, 34, 8, 8, "F"); doc.setFillColor(255, 255, 255); doc.triangle(56, y + 11, 56, y + 23, 66, y + 17, "F"); texto("Ver vídeo do lance", 76, y + 21.5, { tam: 12, negrito: true, cor: "#ffffff" }); doc.link(41, y, 178, 34, { url: m.externo }); }
+        if (m && m.externo && y < 652) { doc.setFillColor(...cor("#141414")); doc.roundedRect(41, y, 178, 34, 8, 8, "F"); doc.setFillColor(255, 255, 255); doc.triangle(56, y + 11, 56, y + 23, 66, y + 17, "F"); texto("Ver vídeo do lance", 76, y + 21.5, { tam: 12, negrito: true, cor: "#ffffff" }); doc.link(41, y, 178, 34, { url: m.externo }); }
         // o campo: o mesmo desenho da tela, na versão clara
         const px = 1800, ih = Math.round((px * (BP_H * 10 + 34)) / 720), im = await imagemPdf("data:image/svg+xml;charset=utf-8," + encodeURIComponent(bpSvg(l, { claro: true, topo: 34, px })));
         if (im) { const cv = document.createElement("canvas"); cv.width = px; cv.height = ih; const cx = cv.getContext("2d"); cx.fillStyle = "#f2f2f4"; cx.fillRect(0, 0, px, ih); cx.drawImage(im, 0, 0, px, ih);
