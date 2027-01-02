@@ -1740,8 +1740,7 @@ const DRAGON = (function () {
   // Estatura média dos atletas de linha do lance (o goleiro não entra) e a classificação escolhida: "Estatura nas bolas paradas: 175 cm - Alta".
   function bpEstatura(l) {
     const cm = l.at.filter((a) => a.f !== "g").map((a) => (bpAtleta(a.id) || {}).estaturaCm).filter(Boolean);
-    if (!cm.length) return "";
-    return "Estatura nas bolas paradas: " + Math.round(cm.reduce((s, v) => s + v, 0) / cm.length) + " cm" + (l.est === "a" ? " - Alta" : l.est === "b" ? " - Baixa" : "");
+    return cm.length ? { cm: Math.round(cm.reduce((s, v) => s + v, 0) / cm.length), cls: l.est === "a" ? "Alta" : l.est === "b" ? "Baixa" : "" } : null;
   }
   function bpContagem(l) { const n = {}; l.at.forEach((a) => { n[a.f] = (n[a.f] || 0) + 1; }); n.dt = l.at.filter((a) => a.f === "b" && a.d).length; n.bar = (n.b || 0) - n.dt; return n; }
   // Título automático: "6 zona · 2 individuais · 2 rebotes" e a linha de apoio.
@@ -1845,10 +1844,15 @@ const DRAGON = (function () {
   const bpCoresHtml = (atual) => '<div class="bp-cores">' + BP_CORES.map(([c, n]) => '<button type="button" data-bp-cor="' + c + '" title="' + n + '" aria-label="Cor ' + n.toLowerCase() + '" class="' + (c === "auto" ? "auto" : "") + (c === atual ? " ativa" : "") + '"' + (c === "auto" ? "" : ' style="background:' + c + '"') + "></button>").join("") +
     '<label title="Outra cor">Outra<input type="color" data-bp-outra value="' + (/^#/.test(atual) ? atual : "#c8281a") + '" aria-label="Outra cor da seta"></label></div>';
   // Só o campo e o título (usado enquanto se arrasta).
+  // Cartão da estatura média, no alto à direita do título, com o ícone da classificação (seta para cima: alta; para baixo: baixa).
+  function bpEstCartao(l) {
+    const e = bpEstatura(l); if (!e) return "";
+    return '<div class="bp-est-cartao"><span><small>Estatura nas bolas paradas</small><b>' + e.cm + " cm</b></span>" + (e.cls ? '<i class="' + (e.cls === "Alta" ? "alta" : "baixa") + '"><svg viewBox="0 0 24 24"><path d="' + (e.cls === "Alta" ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7") + '"/></svg>' + e.cls + "</i>" : "") + "</div>";
+  }
   function bpPintarCampo() {
     const l = bp.lances[bp.i], q = $("#adv-bolas .bp-quadro"); if (!l || !q) return;
     const t = bpTitulo(l);
-    q.innerHTML = '<div class="bp-titulo"><b>' + esc(t.t || l.n) + "</b><small>" + esc(t.s || t.tipo) + "</small>" + (bpEstatura(l) ? '<em class="bp-est">' + esc(bpEstatura(l)) + "</em>" : "") + (l.tobs ? "<em>" + esc(l.tobs) + "</em>" : "") + "</div>" + bpSvg(l, { claro: bpClaro(), topo: 76 + (bpEstatura(l) ? 20 : 0) + (l.tobs ? 20 : 0), editar: ehAdmin() }); // mais espaço em cima quando o título tem mais linhas
+    q.innerHTML = '<div class="bp-titulo"><b>' + esc(t.t || l.n) + "</b><small>" + esc(t.s || t.tipo) + "</small>" + (l.tobs ? "<em>" + esc(l.tobs) + "</em>" : "") + "</div>" + bpEstCartao(l) + bpSvg(l, { claro: bpClaro(), topo: 76 + (l.tobs ? 20 : 0) + (bpEstatura(l) ? 22 : 0), editar: ehAdmin() }); // mais espaço em cima quando o título tem mais linhas
   }
   const bpGiroHtml = (l, a) => (l.fig === 1 ? '<label class="bp-giro">Girar<input type="range" min="-180" max="180" step="5" value="' + (a.g || 0) + '" data-bp-giro><output>' + (a.g || 0) + "°</output></label>" : "");
   const bpFaixa = (rotulo, chave, v, min, max, passo, un) => '<label class="bp-giro">' + rotulo + '<input type="range" min="' + min + '" max="' + max + '" step="' + passo + '" value="' + v + '" data-bp-faixa="' + chave + '" data-un="' + un + '"><output>' + v + un + "</output></label>";
@@ -2104,12 +2108,19 @@ const DRAGON = (function () {
         doc.setFillColor(255, 255, 255); doc.rect(36, 685, 400, 28, "F");
         texto("RELATÓRIO DE BOLAS PARADAS", 41, 706, { tam: 12.5, negrito: true }); { const w = doc.getTextWidth("RELATÓRIO DE BOLAS PARADAS"); texto("|   PÁGINA " + String(doc.getNumberOfPages()).padStart(2, "0"), 41 + w + 10, 706, { tam: 12.5, cor: "#8a8a8a" }); }
         texto("BOLAS PARADAS", 41, 54, { tam: 36, negrito: true });
+        { const est = bpEstatura(l); // cartão da estatura, no alto à direita, antes do escudo
+          if (est) { const cw = est.cls ? 266 : 176, x0 = 1158 - cw, y0 = 36;
+            doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(x0, y0, cw, 56, 9, 9, "F");
+            texto("ESTATURA NAS BOLAS PARADAS", x0 + 14, y0 + 19, { tam: 7.5, negrito: true, cor: "#c8281a", espaco: 1.2 }); texto(est.cm + " cm", x0 + 14, y0 + 44, { fonte: "Saira", tam: 25 });
+            if (est.cls) { const bx = x0 + cw - 82, by = y0 + 13, alta = est.cls === "Alta"; doc.setFillColor(...cor("#141414")); doc.roundedRect(bx, by, 70, 30, 15, 15, "F");
+              doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.8); doc.setLineCap("round"); doc.setLineJoin("round"); const ax = bx + 16, a1 = by + (alta ? 22 : 8), a2 = by + (alta ? 8 : 22), d = alta ? 5 : -5;
+              doc.line(ax, a1, ax, a2); doc.line(ax - 5, a2 + d, ax, a2); doc.line(ax + 5, a2 + d, ax, a2); doc.setLineCap("butt");
+              texto(est.cls.toUpperCase(), bx + 27, by + 19.2, { tam: 10, negrito: true, cor: "#ffffff", espaco: 0.6 }); } } }
         texto((e.nome + "  |  " + e.competicao).toUpperCase(), 41.5, 80, { tam: 14, cor: "#6b6b6b" });
         let y = bloco((l.n || BP_TIPOS[l.tipo]).toUpperCase(), 41, 150, 330, { fonte: "Saira", tam: 30, entre: 1.02 }, 2) - 8;
         texto(t.tipo.toUpperCase(), 41.5, y, { tam: 9.5, cor: "#c8281a", negrito: true, espaco: 1.6 }); y += 26;
         if (t.t) y = bloco(t.t.toUpperCase(), 41, y, 330, { tam: 15, negrito: true, entre: 1.25 }, 3);
         if (t.s) y = bloco(t.s, 41, y, 330, { tam: 10.5, cor: "#6b6b6b", entre: 1.3 }, 2);
-        if (bpEstatura(l)) y = bloco(bpEstatura(l), 41, y + 4, 330, { tam: 11.5, negrito: true, entre: 1.3 }, 2);
         if (l.tobs) y = bloco(l.tobs, 41, y + 3, 330, { tam: 11.5, entre: 1.3 }, 3);
         y += 12;
         const an = bpLinhas(l);
@@ -2127,12 +2138,15 @@ const DRAGON = (function () {
             y = Math.min(topoAn + alt, fim) + 12; break;
           }
         }
-        const m = l.video ? midia(l.video) : null;
-        if (m && m.externo) { const vy = 640; doc.setFillColor(...cor("#141414")); doc.roundedRect(410, vy, 172, 30, 7, 7, "F"); doc.setFillColor(255, 255, 255); doc.triangle(424, vy + 9.5, 424, vy + 20.5, 433, vy + 15, "F"); texto("Ver vídeo do lance", 442, vy + 19, { tam: 11.5, negrito: true, cor: "#ffffff" }); doc.link(410, vy, 172, 30, { url: m.externo }); } // abaixo do campo, para a análise ter a coluna toda
+        const m = l.video ? midia(l.video) : null; let videoUrl = "";
+        if (m && m.externo) { const vy = 641, cxv = 426, cyv = vy + 16; // ícone de vídeo abaixo do campo: círculo vermelho com o "play" e o texto; tudo leva ao vídeo
+          doc.setFillColor(...cor("#c8281a")); doc.circle(cxv, cyv, 16, "F"); doc.setFillColor(255, 255, 255); doc.triangle(cxv - 5, cyv - 8, cxv - 5, cyv + 8, cxv + 9, cyv, "F");
+          texto("VÍDEO DO LANCE", cxv + 26, cyv - 1, { tam: 12, negrito: true, espaco: 0.8 }); texto("Clique para assistir", cxv + 26, cyv + 12, { tam: 9.5, cor: "#6b6b6b" });
+          doc.link(410, vy, 190, 32, { url: m.externo }); videoUrl = m.externo; }
         // o campo: o mesmo desenho da tela, na versão clara
         const px = 1800, ih = Math.round((px * (BP_H * 10 + 34)) / 720), im = await imagemPdf("data:image/svg+xml;charset=utf-8," + encodeURIComponent(bpSvg(l, { claro: true, topo: 34, px })));
         if (im) { const cv = document.createElement("canvas"); cv.width = px; cv.height = ih; const cx = cv.getContext("2d"); cx.fillStyle = "#f2f2f4"; cx.fillRect(0, 0, px, ih); cx.drawImage(im, 0, 0, px, ih);
-          const fw = 800, fh = (fw * ih) / px; doc.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 410, 126, fw, fh); doc.setDrawColor(...cor("#d6d6dc")); doc.setLineWidth(1); doc.rect(410, 126, fw, fh, "S"); } // abaixo e à esquerda do escudo do modelo
+          const fw = 800, fh = (fw * ih) / px; doc.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 410, 126, fw, fh); doc.setDrawColor(...cor("#d6d6dc")); doc.setLineWidth(1); doc.rect(410, 126, fw, fh, "S"); if (videoUrl) doc.link(410, 126, fw, fh, { url: videoUrl }); } // abaixo e à esquerda do escudo do modelo
        }
       }
       doc.setProperties({ title: "Bolas paradas - " + e.nome, subject: e.competicao, author: "Atlético Clube Goianiense" });
