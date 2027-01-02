@@ -1653,6 +1653,7 @@ const DRAGON = (function () {
   const bpAn = (l) => BP_ANS[l.fase] || BP_ANS.def;
   // Papéis no lance, com os atletas vinculados: uns para a bola parada ofensiva, outros para a defensiva.
   const BP_PAP = { ofe: [["bat", "Batedor"], ["fin", "Finalizador"], ["blo", "Bloqueadores"], ["reb", "Rebotes"]], def: [["lin", "Linha de defensores"], ["blo", "Bloqueios"], ["reb", "Rebotes"]] };
+  const BP_BATIDAS = { a: "Batida aberta", f: "Batida fechada", c: "Batida curta" };
   const BP_H = 42, BP_TOPO = 30, BP_MAX = 12;
   // Marcações prontas (lado direito; no esquerdo, espelha): função + posição dos dez de linha.
   const BP_PRONTAS = {
@@ -1686,7 +1687,7 @@ const DRAGON = (function () {
         adv: (l.adv || []).map((a, k) => ({ n: String(a.n == null ? k + 1 : a.n).slice(0, 2), x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 28), g: bpNum(a.g, -180, 180, 0) })),
         setas: (l.setas || []).map((t) => ({ a: bpXY(t.a, [30, 20]), b: bpXY(t.b, [36, 14]), c: bpXY(t.c, [33, 17]), cor: /^#[0-9a-f]{6}$/i.test(t.cor || "") ? t.cor : "auto", tr: t.tr ? 1 : 0, e: bpNum(t.e, 1, 8, 3), sp: t.sp ? 1 : 0 })),
         formas: (l.formas || []).map((t) => ({ t: t.t === "c" ? "c" : "q", a: bpXY(t.a, [28, 18]), b: bpXY(t.b, [36, 24]), cor: /^#[0-9a-f]{6}$/i.test(t.cor || "") ? t.cor : "auto", tr: t.tr ? 1 : 0, ch: t.ch ? 1 : 0, e: bpNum(t.e, 1, 8, 2.5), op: bpNum(t.op, 0.05, 1, 0.18) })),
-        obs: String(l.obs || ""), an: Object.fromEntries(["est", "mov", "zon", "reb", "tra", "ref", "seg"].map((k) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), pap: Object.fromEntries(["bat", "fin", "blo", "reb", "lin"].map((k) => [k, [...new Set((l.pap && Array.isArray(l.pap[k]) ? l.pap[k] : []).filter(bpAtleta))]])), tobs: String(l.tobs || "").slice(0, 120), est: l.est === "a" || l.est === "b" ? l.est : "", terco: l.terco === "p" || l.terco === "m" ? l.terco : "u", video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0, fig: l.fig === 2 ? 2 : l.fig ? 1 : 0, so: l.so ? 1 : 0, cam: bpCamLer(l.cam) };
+        obs: String(l.obs || ""), an: Object.fromEntries(["est", "mov", "zon", "reb", "tra", "ref", "seg"].map((k) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), pap: Object.fromEntries(["bat", "fin", "blo", "reb", "lin"].map((k) => [k, [...new Set((l.pap && Array.isArray(l.pap[k]) ? l.pap[k] : []).filter(bpAtleta))]])), tobs: String(l.tobs || "").slice(0, 120), est: l.est === "a" || l.est === "b" ? l.est : "", terco: l.terco === "p" || l.terco === "m" ? l.terco : "u", bat: BP_BATIDAS[l.bat] ? l.bat : "", video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0, fig: l.fig === 2 ? 2 : l.fig ? 1 : 0, so: l.so ? 1 : 0, cam: bpCamLer(l.cam) };
     });
   }
   const bpPontos = (txt) => txt.split(" ").map((p) => { const f = /^[a-z]/.test(p) ? p[0] : "", n = p.slice(f ? 1 : 0).split(","); return { f, x: +n[0], y: +n[1] }; });
@@ -1748,11 +1749,12 @@ const DRAGON = (function () {
   // Título automático: "6 zona · 2 individuais · 2 rebotes" e a linha de apoio.
   function bpTitulo(l) {
     const n = bpContagem(l), em = (k) => (n[k] ? n[k] + " " + BP_F[k][n[k] > 1 ? 2 : 1] : "");
-    const tipo = (BP_TIPOS[l.tipo] + (l.fase === "ofe" ? (/^(esc|arr)$/.test(l.tipo) ? " ofensivo" : " ofensiva") : /^(esc|arr)$/.test(l.tipo) ? " defensivo" : " defensiva") + " · lado " + (l.lado === "e" ? "esquerdo" : "direito")) + (l.tipo === "arr" ? " · " + BP_TERCOS[l.terco || "u"].toLowerCase() : "");
-    if (l.fase === "ofe") return { t: "", s: "", tipo };
+    const tipo = (BP_TIPOS[l.tipo] + (l.fase === "ofe" ? (/^(esc|arr)$/.test(l.tipo) ? " ofensivo" : " ofensiva") : /^(esc|arr)$/.test(l.tipo) ? " defensivo" : " defensiva") + " · lado " + (l.lado === "e" ? "esquerdo" : "direito")) + (l.tipo === "arr" ? " · " + BP_TERCOS[l.terco || "u"].toLowerCase() : "") + (l.bat ? " · " + BP_BATIDAS[l.bat].toLowerCase() : "");
+    const nomeTipo = BP_TIPOS[l.tipo] + (l.fase === "ofe" ? (/^(esc|arr)$/.test(l.tipo) ? " ofensivo" : " ofensiva") : /^(esc|arr)$/.test(l.tipo) ? " defensivo" : " defensiva");
+    if (l.fase === "ofe") return { t: "", s: "", tipo, nomeTipo };
     const t = [em("z"), em("i"), em("q"), em("r"), n.bar ? n.bar + " na barreira" : "", n.dt ? n.dt + (n.dt > 1 ? " deitados" : " deitado") : ""].filter(Boolean).join(" · ");
     const s = [n.z && n.i ? "Marcação mista · base " + (n.z >= n.i ? "zonal" : "individual") : n.z ? "Marcação por zona" : n.i ? "Marcação individual" : "", n.bar ? "barreira cobre " + bpCobertura(l) + "% do gol" : "", l.tipo === "arr" ? BP_TERCOS[l.terco || "u"].toLowerCase() : ""].filter(Boolean).join(" · ");
-    return { t, s: s ? s[0].toUpperCase() + s.slice(1) : "", tipo };
+    return { t, s: s ? s[0].toUpperCase() + s.slice(1) : "", tipo, nomeTipo };
   }
 
   // Desenho do lance em SVG. o.claro: versão clara (PDF); o.mini: miniatura (sem nomes); o.editar: mostra as alças da seta escolhida.
@@ -1889,7 +1891,7 @@ const DRAGON = (function () {
     let lado = "", meio = "";
     if (l && adm) {
       lado = '<label>Nome do lance<input type="text" id="adv-bp-nome" maxlength="60" value="' + esc(l.n) + '"></label>' + '<label>Observação no título do campo<input type="text" id="adv-bp-tobs" maxlength="120" placeholder="Aparece abaixo da marcação" value="' + esc(l.tobs || "") + '"></label>' +
-        "<h3>Bola parada</h3>" + bpLista("tipo", "Tipo", Object.entries(BP_TIPOS), l.tipo) + bpLista("fase", "Fase", [["def", "Defensiva"], ["ofe", "Ofensiva"]], l.fase) + bpLista("lado", "Lado", [["e", "Lado esquerdo"], ["d", "Lado direito"]], l.lado) + (l.tipo === "arr" ? bpLista("terco", "Altura do campo", Object.entries(BP_TERCOS), l.terco || "u") : "") +
+        "<h3>Bola parada</h3>" + bpLista("tipo", "Tipo", Object.entries(BP_TIPOS), l.tipo) + bpLista("fase", "Fase", [["def", "Defensiva"], ["ofe", "Ofensiva"]], l.fase) + bpLista("lado", "Lado", [["e", "Lado esquerdo"], ["d", "Lado direito"]], l.lado) + bpLista("bat", "Batida", [["", "Não informar"]].concat(Object.entries(BP_BATIDAS)), l.bat || "") + (l.tipo === "arr" ? bpLista("terco", "Altura do campo", Object.entries(BP_TERCOS), l.terco || "u") : "") +
         bpLista("pronta", "Marcação pronta", [["", "Aplicar uma marcação…"]].concat(Object.keys(BP_PRONTAS).map((n) => [n, n])), "") +
         bpLista("est", "Estatura da equipe", [["", "Sem classificação"], ["a", "Alta"], ["b", "Baixa"]], l.est || "") +
         "<h3>Elementos</h3>" + bpLista("fig", "Marcador dos atletas", [["0", "Círculo"], ["1", "Jogador"], ["2", "Foto"]], String(l.fig || 0)) +
@@ -2040,6 +2042,7 @@ const DRAGON = (function () {
     if (chave === "tipo") { if (v !== l.tipo && BP_TIPOS[v]) { const auto = l.n === bpNomeAtual(l); l.tipo = v; l.bola = BP_BOLA[v].slice(); if (l.lado === "e") l.bola[0] = 68 - l.bola[0]; l.cone = l.circ = v === "dir" ? 1 : 0; if (auto) l.n = bpNomeAtual(l); } }
     else if (chave === "fase") { const auto = l.n === bpNomeAtual(l); l.fase = v === "ofe" ? "ofe" : "def"; if (auto) l.n = bpNomeAtual(l); }
     else if (chave === "lado") { if (v !== l.lado) { l.lado = v === "e" ? "e" : "d"; bpEspelhar(l); } }
+    else if (chave === "bat") l.bat = BP_BATIDAS[v] ? v : "";
     else if (chave === "terco") l.terco = v === "p" || v === "m" ? v : "u";
     else if (chave === "est") l.est = v === "a" || v === "b" ? v : "";
     else if (chave === "pronta") { if (BP_PRONTAS[v]) bpPronta(l, v); }
@@ -2082,7 +2085,7 @@ const DRAGON = (function () {
   let bpFundosP = null;
   const bpFundos = () => bpFundosP || (bpFundosP = Promise.all(["assets/bolas-capa.jpg", "assets/bolas-divisoria.jpg"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error("fundo do PDF"); return r.blob(); }).then(blobEmDataUrl))).catch((e) => { bpFundosP = null; throw e; }));
   // Grupos do relatório, na ordem das páginas: [tipo, fase, título da divisória em duas linhas]
-  const BP_GRUPOS = [["esc", "ofe", "ESCANTEIOS", "OFENSIVOS"], ["esc", "def", "ESCANTEIOS", "DEFENSIVOS"], ["lat", "ofe", "FALTAS LATERAIS", "OFENSIVAS"], ["lat", "def", "FALTAS LATERAIS", "DEFENSIVAS"], ["dir", "ofe", "FALTAS DIRETAS", "OFENSIVAS"], ["dir", "def", "FALTAS DIRETAS", "DEFENSIVAS"], ["arr", "ofe", "ARREMESSOS LATERAIS", "OFENSIVOS"], ["arr", "def", "ARREMESSOS LATERAIS", "DEFENSIVOS"]];
+  const BP_GRUPOS = [["ofe", "BOLAS PARADAS", "OFENSIVAS"], ["def", "BOLAS PARADAS", "DEFENSIVAS"]]; // [fase, título em duas linhas]; dentro do grupo, os lances seguem a ordem dos tipos
   async function bpPdf() {
     const b = $("#adv-bp-pdf"), erro = $("#adv-bp-erro"), e = bp.equipe;
     erro.textContent = ""; b.disabled = true; const rotulo = b.innerHTML; b.textContent = "Gerando PDF…";
@@ -2096,14 +2099,15 @@ const DRAGON = (function () {
       const bloco = (t, x, y, larg, o, max) => { fonte(o); const ls = doc.splitTextToSize(String(t), larg).slice(0, max || 3); doc.text(ls, x, y, { lineHeightFactor: o.entre || 1.15 }); return y + ls.length * o.tam * (o.entre || 1.15); };
       // capa: o fundo já traz o título; aqui entram o escudo e os dados do jogo
       doc.addImage(capa, "JPEG", 0, 0, W, H);
-      { let esc0 = null; try { esc0 = await escudoDaEquipe(e, 300); } catch (x) {} const cx = esc0 ? 158 : 58, c = bp.capa || {};
+      let esc0 = null; try { esc0 = await escudoDaEquipe(e, 300); } catch (x) {}
+      { const cx = esc0 ? 158 : 58, c = bp.capa || {};
         if (esc0) doc.addImage(esc0, "PNG", 56, 492, 88, 88);
         texto(e.nome.toUpperCase(), cx, 517, { fonte: "Saira", tam: 25, cor: "#ffffff" });
         [[e.competicao, c.rod].filter(Boolean).join("   •   "), c.est, c.data].filter(Boolean).forEach((t, k) => texto(String(t).toUpperCase(), cx, 541 + k * 20, { tam: 12, cor: "#cfcfcf", espaco: 0.8 })); }
-      const grupos = BP_GRUPOS.map((g) => [g, bp.lances.filter((l) => l.tipo === g[0] && l.fase === g[1])]).filter((x) => x[1].length);
+      const ordemTipo = Object.keys(BP_TIPOS), grupos = BP_GRUPOS.map((g) => [g, bp.lances.filter((l) => l.fase === g[0]).sort((p, q) => ordemTipo.indexOf(p.tipo) - ordemTipo.indexOf(q.tipo))]).filter((x) => x[1].length);
       for (const [g, lances] of grupos) {
         doc.addPage([W, H], "landscape"); doc.addImage(divisoria, "JPEG", 0, 0, W, H); // página divisora do grupo
-        texto(g[2], 56, 352, { tam: 70, negrito: true, cor: "#ffffff" }); texto(g[3], 56, 424, { tam: 70, negrito: true, cor: "#ffffff" });
+        texto(g[1], 56, 352, { tam: 70, negrito: true, cor: "#ffffff" }); texto(g[2], 56, 424, { tam: 70, negrito: true, cor: "#ffffff" });
        for (const l of lances) {
         const t = bpTitulo(l);
         doc.addPage([W, H], "landscape");
@@ -2111,7 +2115,7 @@ const DRAGON = (function () {
         // rodapé: cobre o texto do modelo e escreve o deste relatório, com o número da página
         doc.setFillColor(255, 255, 255); doc.rect(36, 685, 400, 28, "F");
         texto("RELATÓRIO DE BOLAS PARADAS", 41, 706, { tam: 12.5, negrito: true }); { const w = doc.getTextWidth("RELATÓRIO DE BOLAS PARADAS"); texto("|   PÁGINA " + String(doc.getNumberOfPages()).padStart(2, "0"), 41 + w + 10, 706, { tam: 12.5, cor: "#8a8a8a" }); }
-        texto("BOLAS PARADAS", 41, 54, { tam: 36, negrito: true });
+        texto(g[1] + " " + g[2], 41, 54, { tam: 36, negrito: true });
         { const est = bpEstatura(l); // cartão da estatura, no alto à direita, antes do escudo
           if (est) { const cw = est.cls ? 266 : 176, x0 = 1158 - cw, y0 = 36;
             doc.setFillColor(...cor("#f1f1f3")); doc.roundedRect(x0, y0, cw, 56, 9, 9, "F");
@@ -2120,9 +2124,11 @@ const DRAGON = (function () {
               doc.setDrawColor(255, 255, 255); doc.setLineWidth(1.8); doc.setLineCap("round"); doc.setLineJoin("round"); const ax = bx + 16, a1 = by + (alta ? 22 : 8), a2 = by + (alta ? 8 : 22), d = alta ? 5 : -5;
               doc.line(ax, a1, ax, a2); doc.line(ax - 5, a2 + d, ax, a2); doc.line(ax + 5, a2 + d, ax, a2); doc.setLineCap("butt");
               texto(est.cls.toUpperCase(), bx + 27, by + 19.2, { tam: 10, negrito: true, cor: "#ffffff", espaco: 0.6 }); } } }
-        texto((e.nome + "  |  " + e.competicao).toUpperCase(), 41.5, 80, { tam: 14, cor: "#6b6b6b" });
-        let y = bloco((l.n || BP_TIPOS[l.tipo]).toUpperCase(), 41, 150, 330, { fonte: "Saira", tam: 30, entre: 1.02 }, 2) - 8;
-        texto(t.tipo.toUpperCase(), 41.5, y, { tam: 9.5, cor: "#c8281a", negrito: true, espaco: 1.6 }); y += 26;
+        if (esc0) doc.addImage(esc0, "PNG", 41, 64, 20, 20);
+        texto((e.nome + "  |  " + e.competicao).toUpperCase(), esc0 ? 67 : 41.5, 80, { tam: 14, cor: "#6b6b6b" });
+        let y = bloco(t.nomeTipo.toUpperCase(), 41, 150, 330, { fonte: "Saira", tam: 30, entre: 1.02 }, 2) - 8;
+        if (l.bat) texto(BP_BATIDAS[l.bat].toUpperCase(), 41.5, y, { tam: 9.5, cor: "#c8281a", negrito: true, espaco: 1.6 });
+        y += l.bat ? 26 : 12;
         if (t.t) y = bloco(t.t.toUpperCase(), 41, y, 330, { tam: 15, negrito: true, entre: 1.25 }, 3);
         if (t.s) y = bloco(t.s, 41, y, 330, { tam: 10.5, cor: "#6b6b6b", entre: 1.3 }, 2);
         if (l.tobs) y = bloco(l.tobs, 41, y + 3, 330, { tam: 11.5, entre: 1.3 }, 3);
