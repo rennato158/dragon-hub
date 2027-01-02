@@ -179,6 +179,8 @@ const DRAGON = (function () {
   const estado = { equipeNaTela: "", filtro: "", sub23: false, atleta: null, equipe: null };
   const HUB = () => window.DragonHub || {};
   const ehAdmin = () => !!(HUB().isAdmin && HUB().isAdmin()); // administrador do DRAGÃO HUB
+  const soAdmin = ehAdmin;
+  const ehEditor = () => ehAdmin() || !!(HUB().advEditor && HUB().advEditor()); // administrador ou editor de Adversários
   let ativo = false; // a aba Adversários está na tela
   const IC_LAPIS = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
   const IC_BUSCA_G = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
@@ -228,9 +230,9 @@ const DRAGON = (function () {
   function telaInicio() {
     const cartoes = dados.competicoes.map((c) => {
       const n = dados.equipes.filter((e) => e.competicaoId === c.id).length;
-      return '<a class="cartao" href="#/adv/c/' + encodeURIComponent(c.id) + '">' + (ehAdmin() ? '<span class="cartao-x" role="button" tabindex="0" data-acao="excluir-competicao" data-id="' + esc(c.id) + '" aria-label="Excluir ' + esc(c.nome) + '" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>' : "") + '<span class="arte">' + arte(c.imagem, c.nome, 400) + "</span><strong>" + esc(c.nome) + "</strong><small>" + (n ? plural(n, "equipe", "equipes") : "Sem equipes") + "</small></a>";
+      return '<a class="cartao" href="#/adv/c/' + encodeURIComponent(c.id) + '">' + (ehEditor() ? '<span class="cartao-x" role="button" tabindex="0" data-acao="excluir-competicao" data-id="' + esc(c.id) + '" aria-label="Excluir ' + esc(c.nome) + '" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>' : "") + '<span class="arte">' + arte(c.imagem, c.nome, 400) + "</span><strong>" + esc(c.nome) + "</strong><small>" + (n ? plural(n, "equipe", "equipes") : "Sem equipes") + "</small></a>";
     }).join("");
-    tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Competições</h1>' + (ehAdmin() ? '<span class="cabecalho-lado"><button type="button" class="botao contorno mini" data-acao="importar-base">' + IC_ARQUIVO + 'Importar do DRAGON Adversários</button><button type="button" class="botao contorno mini" data-acao="importar-planilha">' + IC_ARQUIVO + 'Importar planilha</button><button type="button" class="botao contorno mini" data-acao="incluir-competicao">' + IC_MAIS + "Incluir competição</button></span>" : "") + "</div>" +
+    tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Competições</h1>' + (ehEditor() ? '<span class="cabecalho-lado"><button type="button" class="botao contorno mini" data-acao="importar-base">' + IC_ARQUIVO + 'Importar do DRAGON Adversários</button><button type="button" class="botao contorno mini" data-acao="importar-planilha">' + IC_ARQUIVO + 'Importar planilha</button><button type="button" class="botao contorno mini" data-acao="incluir-competicao">' + IC_MAIS + "Incluir competição</button></span>" : "") + "</div>" +
       (cartoes ? '<div class="grade">' + cartoes + "</div>" : '<div class="vazio">' + (estado.carregando ? "Carregando dados…" : "Nenhuma competição cadastrada ainda.") + "</div>");
   }
 
@@ -240,11 +242,11 @@ const DRAGON = (function () {
     const equipes = dados.equipes.filter((e) => e.competicaoId === id);
     const cartoes = equipes.map((e) => {
       const n = atletasDa(e).length;
-      return '<a class="cartao" data-equipe="' + esc(e.id) + '" href="#/adv/e/' + encodeURIComponent(e.id) + '">' + (ehAdmin() ? '<span class="cartao-x" role="button" tabindex="0" data-acao="excluir-equipe" data-id="' + esc(e.id) + '" aria-label="Excluir ' + esc(e.nome) + '" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>' : "") + '<span class="arte">' + arte(e.imagem, e.nome, 200) + "</span><strong>" + esc(e.nome) + "</strong>" + (n ? "<small>" + plural(n, "atleta", "atletas") + "</small>" : "") + "</a>";
+      return '<a class="cartao" data-equipe="' + esc(e.id) + '" href="#/adv/e/' + encodeURIComponent(e.id) + '">' + (ehEditor() ? '<span class="cartao-x" role="button" tabindex="0" data-acao="excluir-equipe" data-id="' + esc(e.id) + '" aria-label="Excluir ' + esc(e.nome) + '" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>' : "") + '<span class="arte">' + arte(e.imagem, e.nome, 200) + "</span><strong>" + esc(e.nome) + "</strong>" + (n ? "<small>" + plural(n, "atleta", "atletas") + "</small>" : "") + "</a>";
     }).join("");
-    const organizar = ehAdmin() && equipes.length > 1
+    const organizar = ehEditor() && equipes.length > 1
       ? '<button class="botao contorno organizar" id="adv-organizar" type="button">' + IC_MOVER + "<span>Organizar</span></button>" : "";
-    const admin = ehAdmin() ? '<div class="acoes-admin"><button type="button" class="botao contorno mini" data-acao="incluir-equipe" data-id="' + esc(c.id) + '">' + IC_MAIS + "Incluir equipe</button>" +
+    const admin = ehEditor() ? '<div class="acoes-admin"><button type="button" class="botao contorno mini" data-acao="incluir-equipe" data-id="' + esc(c.id) + '">' + IC_MAIS + "Incluir equipe</button>" +
       '<button type="button" class="botao contorno mini" data-acao="editar-competicao" data-id="' + esc(c.id) + '">' + IC_LAPIS + "Editar competição</button></div>" : "";
     tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">' + esc(c.nome) + '</h1><div class="cabecalho-lado"><small>' + plural(equipes.length, "equipe", "equipes") + "</small>" + organizar + "</div></div>" + admin +
       (organizar ? '<p class="dica-organizar" hidden>Arraste os clubes para mudar a ordem e toque em Concluir.</p>' : "") +
@@ -366,12 +368,12 @@ const DRAGON = (function () {
     let video = "";
     if (v && v.embed) video = '<section class="bloco"><h3>Vídeo</h3><div class="video"><button data-tocar="' + esc(v.embed) + '">' + (v.capa ? '<img class="capa-video" src="' + esc(v.capa) + '" alt="" referrerpolicy="no-referrer" onerror="advCapaFalhou(this)">' : "") + '<i><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg></i>Assistir vídeo</button></div></section>';
     else if (v) video = '<section class="bloco"><h3>Vídeo</h3><div class="video-vazio"><a class="botao" target="_blank" rel="noopener" href="' + esc(v.externo) + '">' + IC_VIDEO + "Abrir vídeo</a></div></section>";
-    else video = '<section class="bloco"><h3>Vídeo</h3><div class="video-vazio"><span>Nenhum vídeo cadastrado.</span>' + (ehAdmin() ? '<button class="botao contorno" data-editar="Video">' + IC_VIDEO + "Adicionar vídeo</button>" : "") + "</div></section>";
+    else video = '<section class="bloco"><h3>Vídeo</h3><div class="video-vazio"><span>Nenhum vídeo cadastrado.</span>' + (ehEditor() ? '<button class="botao contorno" data-editar="Video">' + IC_VIDEO + "Adicionar vídeo</button>" : "") + "</div></section>";
     estado.atleta = a; estado.equipe = equipe;
     const ogol = midia(a.ogol);
     const pontos = bloco("Pontos fortes", a.forte, "forte") + bloco("Pontos vulneráveis", a.vulneravel, "fraco");
     const textos = bloco("Características individuais", a.analise) + (pontos ? '<div class="pontos">' + pontos + "</div>" : "");
-    const conteudo = video + (textos || '<div class="sem-analise">Análise individual ainda não cadastrada.' + (ehAdmin() ? ' <button class="link" data-editar="Análise Individual">Cadastrar agora</button>' : "") + "</div>");
+    const conteudo = video + (textos || '<div class="sem-analise">Análise individual ainda não cadastrada.' + (ehEditor() ? ' <button class="link" data-editar="Análise Individual">Cadastrar agora</button>' : "") + "</div>");
     const IC_DADO = {
       idade: '<circle cx="12" cy="4.500" r="2.500"/><path d="M9.500 21v-5.500H8.500V12a3.500 3.500 0 0 1 7 0v3.500h-1V21M12 15.500V21"/>',
       estatura: '<circle cx="8" cy="5" r="2.300"/><path d="M5.800 21v-5H5v-3a3 3 0 0 1 6 0v3h-.800v5M8 16v5M17 3v18M17 3h3M17 7.500h2M17 12h3M17 16.500h2M17 21h3"/>',
@@ -380,7 +382,7 @@ const DRAGON = (function () {
     };
     const dado = (r, val, ic, extra) => '<div' + (extra ? ' class="' + extra + '"' : "") + '><svg class="dado-icone" viewBox="0 0 24 24" aria-hidden="true">' + IC_DADO[ic] + "</svg><span>" + r + "</span><b>" + esc(val || "—") + "</b></div>";
     const acoes = (ogol ? '<a class="botao contorno mini" target="_blank" rel="noopener" href="' + esc(ogol.externo) + '">' + IC_LINK + "Histórico</a>" : "") +
-      (ehAdmin() ? '<button class="botao contorno mini editar-atleta" data-editar="Atleta" title="Editar atleta">' + IC_LAPIS + "Editar</button>" : "");
+      (ehEditor() ? '<button class="botao contorno mini editar-atleta" data-editar="Atleta" title="Editar atleta">' + IC_LAPIS + "Editar</button>" : "");
     return '<div class="ficha-topo">' + avatar(a, 400) + '<div class="ficha-id"><h2 class="titulo">' + esc(a.nome) + '</h2><p><span class="etiqueta">' + esc(a.funcao) + "</span><span>" + esc(equipe.nome) + "</span></p>" +
       (acoes ? '<div class="ficha-acoes">' + acoes + "</div>" : "") + "</div></div>" +
       '<div class="tres quatro">' + dado("Idade", a.idade ? a.idade + " anos" : "", "idade") + dado("Estatura", a.estatura, "estatura") + dado("Pé dominante", a.pe, "pe") +
@@ -413,10 +415,10 @@ const DRAGON = (function () {
     const filtros = funcoes.length > 1 ? '<label class="filtro-funcao"><span>Função</span><select id="adv-filtro-funcao" aria-label="Filtrar por função"><option value="">Todas as funções</option>' +
       funcoes.map((f) => '<option value="' + esc(f) + '">' + esc(f) + "</option>").join("") + "</select></label>" : "";
     tela.innerHTML = '<div class="equipe' + (a ? " com-atleta" : "") + '"><section class="col-lista">' +
-      '<div class="heroi"><span class="escudo">' + arte(equipe.imagem, equipe.nome, 300) + '</span><h1 class="titulo">' + esc(equipe.nome) + "</h1><p>" + esc(equipe.competicao) + "</p>" + (ehAdmin() ? '<button type="button" class="botao contorno mini" data-acao="editar-equipe" data-id="' + esc(equipe.id) + '">' + IC_LAPIS + "Editar equipe</button>" : "") + "</div>" +
+      '<div class="heroi"><span class="escudo">' + arte(equipe.imagem, equipe.nome, 300) + '</span><h1 class="titulo">' + esc(equipe.nome) + "</h1><p>" + esc(equipe.competicao) + "</p>" + (ehEditor() ? '<button type="button" class="botao contorno mini" data-acao="editar-equipe" data-id="' + esc(equipe.id) + '">' + IC_LAPIS + "Editar equipe</button>" : "") + "</div>" +
       (rel || pre || lista.length ? '<div class="acoes">' + acao(rel, "Relatório do adversário", IC_DOC, true) + acao(pre, "Análise do adversário", IC_VIDEO, !rel) + (lista.length ? '<button type="button" class="botao contorno" data-escalacao="' + esc(equipe.id) + '">' + IC_CAMPO + "Provável escalação</button>" : "") + (lista.length ? '<button type="button" class="botao contorno" data-bolas="' + esc(equipe.id) + '">' + IC_CAMPO + "Bolas paradas</button>" : "") + "</div>" : "") +
       (lista.length ? numeros(lista) : "") +
-      ((filtros || ehAdmin()) ? '<div class="linha-elenco">' + filtros + (ehAdmin() ? (lista.length ? '<button type="button" class="botao contorno mini" data-fotos="' + esc(equipe.id) + '">' + IC_ARQUIVO + "Importar fotos</button>" : "") + '<button type="button" class="botao contorno mini incluir-atleta" data-incluir="' + esc(equipe.id) + '">' + IC_MAIS + "Incluir atleta</button>" : "") + "</div>" : "") +
+      ((filtros || ehEditor()) ? '<div class="linha-elenco">' + filtros + (ehEditor() ? (lista.length ? '<button type="button" class="botao contorno mini" data-fotos="' + esc(equipe.id) + '">' + IC_ARQUIVO + "Importar fotos</button>" : "") + '<button type="button" class="botao contorno mini incluir-atleta" data-incluir="' + esc(equipe.id) + '">' + IC_MAIS + "Incluir atleta</button>" : "") + "</div>" : "") +
       (lista.length ? '<div id="adv-elenco">' + htmlElenco(equipe, lista, atletaId) + "</div>" : '<div class="vazio so-celular">O elenco desta equipe ainda não foi cadastrado.</div>') +
       '</section><section class="col-ficha">' + htmlFicha(equipe, lista, a) + "</section></div>";
     window.scrollTo(0, 0);
@@ -570,7 +572,7 @@ const DRAGON = (function () {
   const acharLinha = (pacote, a) => ((pacote.abas || {})["ADVERSÁRIOS"] || []).find((l) => chave(l["Adversário"]) === a.equipeChave && chave(l.Atleta) === chave(a.nome));
   function abrirEditor(foco) {
     const a = estado.atleta, equipe = estado.equipe;
-    if (!a || !ehAdmin()) return;
+    if (!a || !ehEditor()) return;
     const atual = a.novo ? { "Adversário": a.equipe } : acharLinha(DRAGON.pacoteLocal(), a) || {};
     let caixa = $("#adv-editor");
     if (!caixa) { caixa = document.createElement("dialog"); caixa.id = "adv-editor"; caixa.className = "editor"; $("#adv-camadas").appendChild(caixa); }
@@ -1045,7 +1047,7 @@ const DRAGON = (function () {
     if (el.dataset.escalacao) { abrirEscalacao(el.dataset.escalacao); return; }
     if (el.dataset.editar) { abrirEditor(el.dataset.editar); return; }
     if (el.dataset.acao) {
-      if (!ehAdmin()) return;
+      if (!ehEditor()) return;
       const acao = el.dataset.acao, id = el.dataset.id;
       if (acao === "excluir-competicao" || acao === "excluir-equipe") { if (!el.closest(".organizando")) excluirPeloCartao(acao, id); }
       else if (acao === "importar-base") importarBase();
@@ -1098,7 +1100,7 @@ const DRAGON = (function () {
      Lê o que está publicado no projeto antigo (com a conta de lá) e grava na base do DRAGÃO HUB. */
   const BASE_ANTIGA = { apiKey: "AIzaSyCxQMYsVApJ7qDW9rdRrl3cHmJk5JwyZBA", projectId: "dragon-adversarios" };
   function importarBase() {
-    if (!ehAdmin()) return;
+    if (!ehEditor()) return;
     let caixa = $("#adv-editor");
     if (!caixa) { caixa = document.createElement("dialog"); caixa.id = "adv-editor"; caixa.className = "editor"; $("#adv-camadas").appendChild(caixa); }
     caixa.innerHTML = '<form method="dialog" id="adv-form-editor" autocomplete="off"><h2 class="titulo">Importar do DRAGON Adversários</h2>' +
@@ -1210,7 +1212,7 @@ const DRAGON = (function () {
     temaEscalacao(); desenharEscalacao(); fecharCamadas(); c.classList.add("aberta");
   }
   function desenharEscalacao() {
-    const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaEscalacao(), adm = ehAdmin(); // quem não é administrador só vê a escalação e baixa o PDF
+    const c = $("#adv-escalacao"), e = escal.equipe, pos = posicoesDaEscalacao(), adm = soAdmin(); // quem não é administrador só vê a escalação e baixa o PDF
     const vaga = (id, i) => { const a = atletaDe(id); if (!a && !adm) return "";
       return '<button type="button" class="esc-vaga' + (a ? "" : " vazia") + (adm ? "" : " fixa") + (escal.sel === i ? " sel" : "") + '" style="left:' + (pos[i].x * 100).toFixed(2) + "%;top:" + (pos[i].y * 100).toFixed(2) + "%;--z:" + (escal.z[i] || 1) + '" data-vaga="' + i + '">' +
         (a ? fotoEscalHtml(a) : '<span class="avatar">+</span>') + '<span class="esc-rotulo"><b>' + esc(a ? a.nome : i === 0 ? "Goleiro" : "Escolher") + "</b>" + (a ? "<small>" + esc(linhaEscal(a)) + (midia(a.video) ? " · ▶" : "") + "</small>" : "") + "</span></button>"; };
@@ -1268,7 +1270,7 @@ const DRAGON = (function () {
   }
   // Arrastar um atleta no campo: a posição nova vale na tela e no PDF.
   function arrastarEscalacao(ev) {
-    const v = ev.target.closest("[data-vaga]"), campo = v && v.closest(".esc-campo"); if (!v || ev.button > 0 || !ehAdmin()) return;
+    const v = ev.target.closest("[data-vaga]"), campo = v && v.closest(".esc-campo"); if (!v || ev.button > 0 || !soAdmin()) return;
     const i = +v.dataset.vaga, cx = campo.getBoundingClientRect(), vx = v.getBoundingClientRect();
     const dx = ev.clientX - (vx.left + vx.width / 2), dy = ev.clientY - vx.top, x0 = ev.clientX, y0 = ev.clientY; let moveu = false, p = null;
     const mover = (e) => {
@@ -1312,7 +1314,7 @@ const DRAGON = (function () {
     if (escal.arrastou) { ev.preventDefault(); return; }
     if (q("[data-esc-tema]")) { if (window.DragonTema) window.DragonTema.alternar(); temaEscalacao(); }
     else if (q("#adv-esc-pdf")) baixarPdfEscalacao();
-    else if (!ehAdmin()) return;
+    else if (!soAdmin()) return;
     else if (q("[data-vaga]")) { const i = +q("[data-vaga]").dataset.vaga; if (escal.t[i]) { escal.sel = escal.sel === i ? null : i; desenharEscalacao(); } else escolherAtleta({ tipo: "t", i }); }
     else if (q("[data-trocar]")) { if (escal.sel != null) escolherAtleta({ tipo: "t", i: escal.sel }); }
     else if (q("[data-original]")) { delete escal.xy[escal.sel]; delete escal.z[escal.sel]; desenharEscalacao(); }
@@ -1331,7 +1333,7 @@ const DRAGON = (function () {
     else if (q("#adv-esc-salvar")) salvarEscalacao();
   }
   function digitouEscalacao(ev) {
-    const el = ev.target; if (!ehAdmin()) return;
+    const el = ev.target; if (!soAdmin()) return;
     if (el.id === "adv-esc-formacao" && ev.type === "change") { escal.f = el.value; escal.xy = {}; escal.sel = null; desenharEscalacao(); } // formação nova: voltam as posições dela
     else if (el.dataset.zoom != null && escal.sel != null) {
       const z = limite(+el.value / 100, 0.6, 1.6), v = $('#adv-escalacao [data-vaga="' + escal.sel + '"]');
@@ -1351,7 +1353,7 @@ const DRAGON = (function () {
     else if (el.dataset.motivo != null && escal.d[+el.dataset.motivo]) escal.d[+el.dataset.motivo].m = el.value.trim();
   }
   async function salvarEscalacao() {
-    const b = $("#adv-esc-salvar"), erro = $("#adv-esc-erro"), e = escal.equipe; if (!b || !ehAdmin()) return;
+    const b = $("#adv-esc-salvar"), erro = $("#adv-esc-erro"), e = escal.equipe; if (!b || !soAdmin()) return;
     erro.textContent = ""; b.disabled = true; b.textContent = "Salvando…";
     try {
       let antes = ""; try { antes = (JSON.parse(e.escalacao || "{}") || {}).tf || ""; } catch (x) {}
@@ -1564,7 +1566,7 @@ const DRAGON = (function () {
     return cabem.length === 1 ? cabem[0] : null;
   }
   function importarFotos(equipeId) {
-    const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe || !ehAdmin()) return;
+    const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe || !ehEditor()) return;
     const lista = atletasDa(equipe);
     let caixa = $("#adv-editor");
     if (!caixa) { caixa = document.createElement("dialog"); caixa.id = "adv-editor"; caixa.className = "editor"; $("#adv-camadas").appendChild(caixa); }
@@ -1855,7 +1857,7 @@ const DRAGON = (function () {
   function bpPintarCampo() {
     const l = bp.lances[bp.i], q = $("#adv-bolas .bp-quadro"); if (!l || !q) return;
     const t = bpTitulo(l);
-    q.innerHTML = '<div class="bp-titulo"><b>' + esc(t.t || l.n) + "</b><small>" + esc(t.s || t.tipo) + "</small>" + (l.tobs ? "<em>" + esc(l.tobs) + "</em>" : "") + "</div>" + bpEstCartao(l) + bpSvg(l, { claro: bpClaro(), topo: 76 + (l.tobs ? 20 : 0) + (bpEstatura(l) ? 22 : 0), editar: ehAdmin() }); // mais espaço em cima quando o título tem mais linhas
+    q.innerHTML = '<div class="bp-titulo"><b>' + esc(t.t || l.n) + "</b><small>" + esc(t.s || t.tipo) + "</small>" + (l.tobs ? "<em>" + esc(l.tobs) + "</em>" : "") + "</div>" + bpEstCartao(l) + bpSvg(l, { claro: bpClaro(), topo: 76 + (l.tobs ? 20 : 0) + (bpEstatura(l) ? 22 : 0), editar: soAdmin() }); // mais espaço em cima quando o título tem mais linhas
   }
   const bpGiroHtml = (l, a) => (l.fig === 1 ? '<label class="bp-giro">Girar<input type="range" min="-180" max="180" step="5" value="' + (a.g || 0) + '" data-bp-giro><output>' + (a.g || 0) + "°</output></label>" : "");
   const bpFaixa = (rotulo, chave, v, min, max, passo, un) => '<label class="bp-giro">' + rotulo + '<input type="range" min="' + min + '" max="' + max + '" step="' + passo + '" value="' + v + '" data-bp-faixa="' + chave + '" data-un="' + un + '"><output>' + v + un + "</output></label>";
@@ -1885,7 +1887,7 @@ const DRAGON = (function () {
     return linha("t", l.fig === 2 ? "Contorno das fotos" : "Contorno dos círculos", [["f", "Por função"], ["l", "Cor única"]]) + linha("a", "Oposição", [["l", "Cor"]]);
   }
   function bpDesenhar() {
-    const c = $("#adv-bolas"), e = bp.equipe, adm = ehAdmin(), l = bp.lances[bp.i], claro = bpClaro();
+    const c = $("#adv-bolas"), e = bp.equipe, adm = soAdmin(), l = bp.lances[bp.i], claro = bpClaro();
     const novos = adm && bp.lances.length < BP_MAX ? '<div class="bp-novos">' + Object.keys(BP_TIPOS).map((t) => '<button type="button" class="botao contorno mini" data-bp-novo="' + t + '">+ ' + BP_TIPOS[t] + "</button>").join("") + "</div>" : "";
     let lado = "", meio = "";
     if (l && adm) {
@@ -1922,7 +1924,7 @@ const DRAGON = (function () {
   }
   // Arrastar fichas, a bola e as setas; com a ferramenta de seta, desenhar uma nova.
   function bpAperta(ev) {
-    const l = bp.lances[bp.i]; if (!l || !ehAdmin() || ev.button > 0 || !ev.target.closest || !ev.target.closest(".bp-quadro svg")) return;
+    const l = bp.lances[bp.i]; if (!l || !soAdmin() || ev.button > 0 || !ev.target.closest || !ev.target.closest(".bp-quadro svg")) return;
     const g = ev.target.closest("[data-k]"), k = g ? g.getAttribute("data-k") : "", p0 = bpPonto(ev), tp = k.split(":")[0], ix = k.split(":")[1]; let alvo = null, moveu = false, marcar = null;
     if (bp.ferr === "seta" && tp !== "h") { const t = { a: p0, b: p0.slice(), c: p0.slice(), cor: bp.cor, tr: bp.traco }; l.setas.push(t); bp.sel = "seta:" + (l.setas.length - 1); alvo = { seta: t, nova: true }; }
     else if (bp.ferr !== "mover" && tp !== "h") { const t = { t: bp.ferr === "circ" ? "c" : "q", a: p0, b: p0.slice(), cor: bp.cor, tr: bp.traco, ch: 0 }; l.formas = l.formas || []; l.formas.push(t); bp.sel = "forma:" + (l.formas.length - 1); alvo = { seta: t, nova: true, forma: true }; }
@@ -1957,7 +1959,7 @@ const DRAGON = (function () {
   }
   // Janela com os dados do jogo que aparecem na capa do PDF.
   function bpCapaJanela() {
-    let d = $("#adv-bp-capa"); if (!ehAdmin()) return;
+    let d = $("#adv-bp-capa"); if (!soAdmin()) return;
     if (!d) { d = document.createElement("dialog"); d.id = "adv-bp-capa"; d.className = "editor bp-janela"; $("#adv-camadas").appendChild(d);
       d.addEventListener("click", (ev) => { if (ev.target === d || ev.target.closest("[data-bp-fecha]")) d.close(); });
       d.addEventListener("input", (ev) => { const k = ev.target.dataset.bpCapaCampo; if (k) bp.capa[k] = ev.target.value; }); }
@@ -1968,7 +1970,7 @@ const DRAGON = (function () {
   }
   // Janela de edição da análise do lance: funções com atletas vinculados e os textos.
   function bpJanela(soPintar) {
-    const l = bp.lances[bp.i]; let d = $("#adv-bp-analise"); if (!l || !ehAdmin()) return;
+    const l = bp.lances[bp.i]; let d = $("#adv-bp-analise"); if (!l || !soAdmin()) return;
     if (!d) { d = document.createElement("dialog"); d.id = "adv-bp-analise"; d.className = "editor bp-janela"; $("#adv-camadas").appendChild(d);
       d.addEventListener("click", (ev) => { const x = bp.lances[bp.i], q = (s) => ev.target.closest(s);
         if (q("[data-bp-vinc]")) return bpEscolher(q("[data-bp-vinc]").dataset.bpVinc);
@@ -2008,7 +2010,7 @@ const DRAGON = (function () {
     if (q("#adv-bp-pdf")) return bpPdf();
     if (q("#adv-bp-png")) return bpPng();
     if (q("[data-bp-ir]")) { bp.i = +d("[data-bp-ir]").bpIr; bp.sel = null; return bpDesenhar(); }
-    if (!ehAdmin()) return;
+    if (!soAdmin()) return;
     if (q("[data-bp-novo]")) { if (bp.lances.length >= BP_MAX) return; bp.lances.push(bpNovo(d("[data-bp-novo]").bpNovo)); bp.i = bp.lances.length - 1; bp.sel = null; return bpDesenhar(); }
     if (q("#adv-bp-salvar")) return bpSalvar();
     if (q("[data-bp-apagar]")) { const k = +d("[data-bp-apagar]").bpApagar, x = bp.lances[k]; if (!x || !confirm('Excluir "' + (x.n || BP_TIPOS[x.tipo]) + '"? Vale ao salvar.')) return;
@@ -2052,7 +2054,7 @@ const DRAGON = (function () {
     else if (chave === "traco") bp.traco = v === "1" ? 1 : 0;
   }
   function bpDigitou(ev) {
-    const el = ev.target, l = bp.lances[bp.i]; if (!l || !ehAdmin()) return;
+    const el = ev.target, l = bp.lances[bp.i]; if (!l || !soAdmin()) return;
     const [tp, ix] = (bp.sel || "").split(":"), k = +ix;
     if (el.id === "adv-bp-tobs") { l.tobs = el.value; bpPintarCampo(); }
     else if (el.id === "adv-bp-nome") { l.n = el.value; if (ev.type === "change") bpDesenhar(); else bpPintarCampo(); }
@@ -2070,7 +2072,7 @@ const DRAGON = (function () {
     else if (el.dataset.bpLista && ev.type === "change") { bpListaMudou(l, el.dataset.bpLista, el.value); bpDesenhar(); }
   }
   async function bpSalvar() {
-    const b = $("#adv-bp-salvar"), erro = $("#adv-bp-erro"), e = bp.equipe; if (!b || !ehAdmin()) return;
+    const b = $("#adv-bp-salvar"), erro = $("#adv-bp-erro"), e = bp.equipe; if (!b || !soAdmin()) return;
     erro.textContent = ""; b.disabled = true; b.textContent = "Salvando…";
     try {
       const txt = JSON.stringify({ capa: bp.capa, lances: bp.lances });
@@ -2319,7 +2321,7 @@ const DRAGON = (function () {
     XLSX.writeFile(wb, "adversarios-dragon-hub.xlsx");
   }
   function importarPlanilha() {
-    if (!ehAdmin()) return;
+    if (!ehEditor()) return;
     if (typeof XLSX === "undefined") { aviso("A leitura de planilhas não carregou. Recarregue a página com internet."); return; }
     let caixa = $("#adv-editor");
     if (!caixa) { caixa = document.createElement("dialog"); caixa.id = "adv-editor"; caixa.className = "editor"; $("#adv-camadas").appendChild(caixa); }

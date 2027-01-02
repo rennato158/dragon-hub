@@ -581,6 +581,8 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
 .tabperm button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .tabperm button.off::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:1.6px;background:currentColor;transform:rotate(-45deg)}
 .tabperm button:disabled{opacity:.28;cursor:default}
+.tabperm .tabsep{width:1px;align-self:stretch;background:var(--line);margin:2px 3px}
+.tabperm button.edit.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .tabperm button:not(:disabled):hover{border-color:var(--fg)}
 @media (max-width:720px){.mrow{flex-wrap:wrap}.tabperm{order:9;width:100%;padding-left:52px}}
 </style>
@@ -2267,7 +2269,12 @@ const TAB_PERM=[['home','Diretório','<path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5
 function tabAllowed(m,t){const staff=['Comissão','Coordenação'].includes(m.role)||m.func==='Administrador',guest=m.role==='Convidado'&&!staff;return t==='comps'?(staff||guest):!guest}
 function tabPermHtml(m){const adm=m.func==='Administrador',hid=m.hideTabs||[];
   return '<div class="tabperm" role="group" aria-label="Abas visíveis para '+esc(m.name)+'">'+TAB_PERM.map(([t,n,ic])=>{const pode=tabAllowed(m,t),on=pode&&(adm||!hid.includes(t));
-    return '<button type="button" data-tabperm="'+t+'" class="'+(on?'on':'off')+'"'+(adm||!pode?' disabled':'')+' title="'+n+': '+(adm?'administrador vê sempre':!pode?'o nível '+esc(m.role||'Atleta')+' não tem essa aba':on?'visível (clique para ocultar)':'oculta (clique para mostrar)')+'" aria-pressed="'+on+'" aria-label="'+n+'"><svg viewBox="0 0 24 24">'+ic+'</svg></button>'}).join('')+'</div>'}
+    return '<button type="button" data-tabperm="'+t+'" class="'+(on?'on':'off')+'"'+(adm||!pode?' disabled':'')+' title="'+n+': '+(adm?'administrador vê sempre':!pode?'o nível '+esc(m.role||'Atleta')+' não tem essa aba':on?'visível (clique para ocultar)':'oculta (clique para mostrar)')+'" aria-pressed="'+on+'" aria-label="'+n+'"><svg viewBox="0 0 24 24">'+ic+'</svg></button>'}).join('')+advEditHtml(m)+'</div>'}
+// Lápis: a pessoa pode editar as informações da aba Adversários (escalação e bolas paradas continuam só com administradores).
+function advEditHtml(m){const adm=m.func==='Administrador',pode=tabAllowed(m,'adv'),on=adm||(pode&&m.advEdit===true);
+  return '<i class="tabsep"></i><button type="button" data-advedit class="'+(on?'on':'off')+' edit"'+(adm||!pode?' disabled':'')+' title="Editar Adversários: '+(adm?'administrador edita sempre':!pode?'o nível '+esc(m.role||'Atleta')+' não tem essa aba':on?'pode editar (clique para tirar)':'só visualiza (clique para permitir)')+'" aria-pressed="'+on+'" aria-label="Editar Adversários"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button>'}
+async function advEditToggle(id){const m=members.find(x=>x.id===id);if(!m||!(me&&me.func==='Administrador'))return;
+  try{await db.collection('members').doc(id).update({advEdit:!(m.advEdit===true)})}catch(e){alert('Não foi possível gravar: '+(e.code||e.message))}}
 async function tabPermToggle(id,t){const m=members.find(x=>x.id===id);if(!m||!(me&&me.func==='Administrador'))return;const hid=new Set(m.hideTabs||[]);if(hid.has(t))hid.delete(t);else hid.add(t);
   try{await db.collection('members').doc(id).update({hideTabs:[...hid]})}catch(e){alert('Não foi possível gravar: '+(e.code||e.message))}}
 function renderMembers(){
@@ -2284,7 +2291,7 @@ function renderMembers(){
     <span class="pill ${['Comissão','Coordenação'].includes(m.role)?'comissao':'atleta'} ${m.active===false?'off':''}">${esc(m.role||'Atleta')}</span>
   </div>`).join('');
 }
-mList.onclick=e=>{const r=e.target.closest('.mrow');if(!r)return;const tp=e.target.closest('[data-tabperm]');if(tp){if(!tp.disabled)tabPermToggle(r.dataset.id,tp.dataset.tabperm);return}if(e.target.closest('.tabperm'))return;openForm(members.find(m=>m.id===r.dataset.id))};
+mList.onclick=e=>{const r=e.target.closest('.mrow');if(!r)return;const ae=e.target.closest('[data-advedit]');if(ae){if(!ae.disabled)advEditToggle(r.dataset.id);return}const tp=e.target.closest('[data-tabperm]');if(tp){if(!tp.disabled)tabPermToggle(r.dataset.id,tp.dataset.tabperm);return}if(e.target.closest('.tabperm'))return;openForm(members.find(m=>m.id===r.dataset.id))};
 
 function renderGroups(){
   gCount.textContent=(AUTO_GROUPS.length+groups.length)+' grupos';
@@ -2809,7 +2816,7 @@ document.getElementById('cropOk').onclick=()=>{
   photo=out.toDataURL('image/jpeg',0.85);cropBox.hidden=true;renderAv();
 };
 show('home');
-return {setMe,show,isAdmin:()=>!!me&&me.func==='Administrador',favHas,favClick,noteClick,annClick,markDelete,canTrim,trimOrig,trimSave,athleteFor:t=>{const ids=resolveText(t);const m=ids.length===1?members.find(x=>x.id===ids[0]):null;return m?{id:m.id,name:m.name,photo:m.photo||'',num:m.number}:null},canFav:()=>isStaff(),canDl:()=>isStaff()};
+return {setMe,show,isAdmin:()=>!!me&&me.func==='Administrador',advEditor:()=>!!me&&me.func!=='Administrador'&&me.advEdit===true&&tabAllowed(me,'adv')&&!(me.hideTabs||[]).includes('adv'),favHas,favClick,noteClick,annClick,markDelete,canTrim,trimOrig,trimSave,athleteFor:t=>{const ids=resolveText(t);const m=ids.length===1?members.find(x=>x.id===ids[0]):null;return m?{id:m.id,name:m.name,photo:m.photo||'',num:m.number}:null},canFav:()=>isStaff(),canDl:()=>isStaff()};
 })();
 </script>
 <script id="data" type="application/json">{"instances": [], "rows": []}</script>

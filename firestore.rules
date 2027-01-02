@@ -66,10 +66,10 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create, update: if isMember() && request.resource.data.uid == email();
     }
-    // aba Adversários: leitura para a equipe (menos convidados); só administradores gravam
+    // aba Adversários: leitura para a equipe (menos convidados); gravam os administradores e quem eles marcaram como editor (advEdit)
     match /adversarios/{id} {
       allow read: if isMember() && !isGuest();
-      allow write: if isAdmin();
+      allow write: if isAdmin() || (isMember() && !isGuest() && member().get('advEdit', false) == true);
     }
     match /videos/{id} {
       allow read: if isStaff() || (isMember() && email() in resource.data.viewers);
