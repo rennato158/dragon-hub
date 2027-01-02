@@ -1125,11 +1125,14 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
 <div class="modal" id="instModal" hidden>
   <div class="box" style="max-width:460px">
     <form id="instForm">
-      <h3>Instalar o DRAGÃO HUB</h3>
+      <h3 id="instTitle">Instalar o DRAGÃO HUB</h3>
       <p class="pwnote" style="margin:0">O app fica com ícone próprio na tela inicial e abre em tela cheia, sem a barra do navegador. Funciona em iPhone, iPad, celulares e tablets Android.</p>
       <div id="instAndroid" class="inst" hidden><b>Android</b><ol><li>Toque em <b>Instalar agora</b> abaixo.</li><li>Se o botão não aparecer: abra o menu <b>⋮</b> do Chrome e escolha <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li></ol><button type="button" class="btn primary" id="instGo" hidden>Instalar agora</button></div>
       <div id="instIos" class="inst" hidden><b>iPhone e iPad</b><ol><li>Abra este site no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima: na barra de baixo no iPhone, no topo no iPad).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol></div>
       <div id="instDesk" class="inst" hidden><b>No computador</b><ol><li>Para instalar no celular ou tablet, abra <b id="instUrl"></b> no aparelho e toque neste mesmo botão.</li><li>No Chrome ou Edge do computador, também dá para instalar pelo ícone de instalar na barra de endereço.</li></ol></div>
+      <div class="inst" id="instLink"><b>Link para baixar o app</b><p class="pwnote" style="margin:6px 0 8px">Envie este endereço para quem vai instalar. A pessoa abre o link no aparelho e toca no botão de instalar.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a id="instHref" href="#" target="_blank" rel="noopener" style="flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600;color:var(--accent-text,var(--accent))"></a>
+        <button type="button" class="btn" id="instCopy">Copiar link</button><button type="button" class="btn primary" id="instShare" hidden>Compartilhar</button></div></div>
       <div class="actions"><button type="button" class="btn" id="instClose">Fechar</button></div>
     </form>
   </div>
@@ -3141,10 +3144,15 @@ window.DragonPlayer={terms:glossTerms,redraw:()=>{renderCats();render();if(curre
   const ua=navigator.userAgent;const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const android=/Android/i.test(ua);
   const btn=document.getElementById('installBtn'),modal=document.getElementById('instModal'),go=document.getElementById('instGo');let deferred=null;
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;go.hidden=false});
-  window.addEventListener('appinstalled',()=>{btn.hidden=true;modal.hidden=true});
-  const show=()=>{if(standalone)return;btn.hidden=document.getElementById('userBox').hidden};
+  window.addEventListener('appinstalled',()=>{modal.hidden=true});
+  const show=()=>{btn.hidden=document.getElementById('userBox').hidden};if(standalone){btn.title='Link para baixar o app';btn.setAttribute('aria-label','Link para baixar o app')}
   new MutationObserver(show).observe(document.getElementById('userBox'),{attributes:true,attributeFilter:['hidden']});show();
-  btn.onclick=()=>{document.getElementById('instAndroid').hidden=ios||(!android&&!deferred);document.getElementById('instIos').hidden=!ios;document.getElementById('instDesk').hidden=ios||android;
+  btn.onclick=()=>{const url=location.origin+location.pathname;document.getElementById('instTitle').textContent=standalone?'Baixar o DRAGÃO HUB':'Instalar o DRAGÃO HUB';
+    const h=document.getElementById('instHref');h.textContent=url.replace(/^https?:\/\//,'');h.href=url;document.getElementById('instShare').hidden=!navigator.share;
+    document.getElementById('instCopy').onclick=async e=>{try{await navigator.clipboard.writeText(url);e.target.textContent='Link copiado'}catch(_){prompt('Copie o link:',url)}setTimeout(()=>{e.target.textContent='Copiar link'},2500)};
+    document.getElementById('instShare').onclick=()=>{navigator.share({title:'DRAGÃO HUB',text:'Instale o DRAGÃO HUB no seu aparelho:',url}).catch(()=>{})};
+    if(standalone){document.getElementById('instAndroid').hidden=false;document.getElementById('instIos').hidden=false;document.getElementById('instDesk').hidden=true;document.getElementById('instUrl').textContent=url;modal.hidden=false;return} // dentro do app instalado: mostra as instruções dos dois sistemas, para orientar quem vai instalar
+    document.getElementById('instAndroid').hidden=ios||(!android&&!deferred);document.getElementById('instIos').hidden=!ios;document.getElementById('instDesk').hidden=ios||android;
     document.getElementById('instUrl').textContent=location.origin+location.pathname;modal.hidden=false};
   go.onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(_){}deferred=null;go.hidden=true;modal.hidden=true};
   document.getElementById('instClose').onclick=()=>{modal.hidden=true};modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});
