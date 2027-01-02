@@ -1965,7 +1965,7 @@ const DRAGON = (function () {
     else if (q("[data-bp-camisa]")) { const v = d("[data-bp-camisa]").bpCamisa, qn = v[0]; l.cam = l.cam || {}; l.cam[qn] = Object.assign({}, bpCam(l, qn), { m: v[1] }); }
     else if (q("[data-bp-fig]")) { l.fig = +d("[data-bp-fig]").bpFig || 0; if (l.fig === 2) bpCarregarFotos(); }
     else if (q("[data-bp-pronta]")) bpPronta(l, d("[data-bp-pronta]").bpPronta);
-    else if (q("[data-bp-mais]")) { if (d("[data-bp-mais]").bpMais === "at") return bpEscolher(); if (l.so) l.adv = []; const n = l.adv.reduce((m, a) => Math.max(m, +a.n || 0), 0) + 1; l.adv.push({ n: String(n).slice(0, 2), x: 22 + (l.adv.length % 9) * 3, y: 30 + Math.floor(l.adv.length / 9) * 3 }); // lado a lado, para não ficarem um sobre o outro l.so = 0; bp.sel = "adv:" + (l.adv.length - 1); }
+    else if (q("[data-bp-mais]")) { if (d("[data-bp-mais]").bpMais === "at") return bpEscolher(); if (l.so) l.adv = []; const n = l.adv.reduce((m, a) => Math.max(m, +a.n || 0), 0) + 1; l.adv.push({ n: String(n).slice(0, 2), x: 22 + (l.adv.length % 9) * 3, y: 30 + Math.floor(l.adv.length / 9) * 3 }); /* lado a lado, para não ficarem um sobre o outro */ l.so = 0; bp.sel = "adv:" + (l.adv.length - 1); }
     else if (q("[data-bp-ferr]")) { bp.ferr = d("[data-bp-ferr]").bpFerr; if (bp.ferr !== "mover") bp.sel = null; }
     else if (q("[data-bp-cor]")) { bp.cor = d("[data-bp-cor]").bpCor; if (tp === "seta" && l.setas[k]) l.setas[k].cor = bp.cor; }
     else if (q("[data-bp-f]")) { if (tp === "at" && l.at[k]) { l.at[k].f = d("[data-bp-f]").bpF; l.at[k].d = 0; } }
