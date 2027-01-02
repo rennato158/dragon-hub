@@ -1901,7 +1901,7 @@ const DRAGON = (function () {
         "<h3>Desenho</h3>" + bpLista("ferr", "Elemento", [["mover", "Mover (nenhum)"], ["seta", "Seta"], ["quad", "Quadrado"], ["circ", "Círculo"]], bp.ferr) + bpCoresHtml(bp.cor) +
         (bp.ferr === "mover" ? "" : '<small class="suave">Arraste no campo para desenhar. Depois toque no desenho para ajustar traço, espessura e cor.</small>');
     } else if (l) { const t = bpTitulo(l); lado = '<p class="esc-formacao bp-tipo">' + esc(t.tipo) + "</p>"; }
-    const botoes = '<div class="esc-botoes">' + (l ? '<button type="button" class="botao" id="adv-bp-pdf">' + IC_PDF + "Baixar PDF</button>" : "") +
+    const botoes = '<div class="esc-botoes">' + (l ? '<button type="button" class="botao" id="adv-bp-pdf">' + IC_PDF + "Baixar PDF</button>" + '<button type="button" class="botao contorno" id="adv-bp-png">' + IC_PDF + "Baixar PNG (slide 16:9)</button>" : "") +
       (adm && (l || (e.bolasParadas && e.bolasParadas !== "[]")) ? '<button type="button" class="botao contorno" id="adv-bp-salvar">Salvar bolas paradas</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-capa>Capa do PDF</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-excluir>Excluir este lance</button>' : "") + '</div><p class="erro" id="adv-bp-erro" role="alert"></p>';
     if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + '"></div>' + (adm ? bpSelHtml(l) : "");
     else meio = '<p class="suave bp-vazio">' + (adm ? "Nenhum lance registrado. Crie o primeiro:" : "Nenhuma bola parada registrada para esta equipe.") + "</p>" + (bp.lances.length ? "" : novos);
@@ -2007,6 +2007,7 @@ const DRAGON = (function () {
     const q = (s) => ev.target.closest(s), l = bp.lances[bp.i], d = (s) => q(s).dataset;
     if (q("[data-bp-claro]")) { if (window.DragonTema) window.DragonTema.alternar(); bpTema(); bpDesenhar(); return; }
     if (q("#adv-bp-pdf")) return bpPdf();
+    if (q("#adv-bp-png")) return bpPng();
     if (q("[data-bp-ir]")) { bp.i = +d("[data-bp-ir]").bpIr; bp.sel = null; return bpDesenhar(); }
     if (!ehAdmin()) return;
     if (q("[data-bp-novo]")) { if (bp.lances.length >= BP_MAX) return; bp.lances.push(bpNovo(d("[data-bp-novo]").bpNovo)); bp.i = bp.lances.length - 1; bp.sel = null; return bpDesenhar(); }
@@ -2081,6 +2082,41 @@ const DRAGON = (function () {
     } catch (x) { erro.textContent = x.message === "Failed to fetch" ? "Sem internet. As bolas paradas não foram salvas." : "Não foi possível salvar: " + x.message; b.disabled = false; b.textContent = "Salvar bolas paradas"; }
   }
   // PDF: sempre na versão clara, uma página por lance, com o link do vídeo.
+  // Imagem PNG da variação na tela, no tamanho de um slide 16:9 (1920 × 1080), no tema em uso (claro ou escuro).
+  async function bpPng() {
+    const b = $("#adv-bp-png"), erro = $("#adv-bp-erro"), l = bp.lances[bp.i], e = bp.equipe; if (!l) return;
+    erro.textContent = ""; b.disabled = true; const rotulo = b.innerHTML; b.textContent = "Gerando imagem…";
+    try {
+      if (l.fig === 2) await bpCarregarFotos();
+      try { await Promise.all([document.fonts.load('800 60px "Saira Condensed"'), document.fonts.load('700 20px "Saira Condensed"')]); } catch (x) {}
+      const cl = bpClaro(), W = 1920, H = 1080, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+      const tinta = cl ? "#141414" : "#ffffff", suave = cl ? "#6b6b6b" : "#a3a3a3", marca = cl ? "#c8281a" : "#ff8f7d", SAIRA = '"Saira Condensed", "Arial Narrow", Arial, sans-serif';
+      c.fillStyle = cl ? "#f2f2f4" : "#141414"; c.fillRect(0, 0, W, H);
+      const caber = (txt, larg) => { let t = String(txt); if (c.measureText(t).width <= larg) return t; while (t.length > 1 && c.measureText(t + "…").width > larg) t = t.slice(0, -1); return t + "…"; };
+      const t = bpTitulo(l), est = bpEstatura(l), largTit = est ? 1330 : 1780;
+      // título (marcação ou, na ofensiva, o tipo), linha de apoio e observação
+      c.textBaseline = "alphabetic"; c.fillStyle = tinta; c.font = "800 66px " + SAIRA; c.fillText(caber((t.t || t.nomeTipo).toUpperCase(), largTit), 70, 92);
+      c.fillStyle = suave; c.font = "700 24px " + SAIRA; c.fillText(caber([e.nome, t.nomeTipo, t.s, l.bat ? BP_BATIDAS[l.bat] : ""].filter(Boolean).join("  ·  ").toUpperCase(), largTit), 72, 132);
+      if (l.tobs) { c.fillStyle = cl ? "#3a3a3a" : "#e2e2e2"; c.font = "400 27px Arial, Helvetica, sans-serif"; c.fillText(caber(l.tobs, largTit), 72, 174); }
+      if (est) { // cartão da estatura, no alto à direita
+        const cw = est.cls ? 430 : 330, x0 = W - 70 - cw, y0 = 34; c.fillStyle = cl ? "#ffffff" : "#1f1f1f"; c.strokeStyle = cl ? "#d6d6dc" : "#333333"; c.lineWidth = 2; c.beginPath(); c.roundRect(x0, y0, cw, 124, 18); c.fill(); c.stroke();
+        c.fillStyle = marca; c.font = "700 17px Arial, Helvetica, sans-serif"; c.fillText("ESTATURA NAS BOLAS PARADAS", x0 + 24, y0 + 42);
+        c.fillStyle = tinta; c.font = "800 58px " + SAIRA; c.fillText(est.cm + " cm", x0 + 24, y0 + 100);
+        if (est.cls) { const bx = x0 + cw - 150, by = y0 + 58, alta = est.cls === "Alta"; c.fillStyle = cl ? "#141414" : "#ffffff"; c.beginPath(); c.roundRect(bx, by, 126, 46, 23); c.fill();
+          c.strokeStyle = cl ? "#ffffff" : "#141414"; c.lineWidth = 3.4; c.lineCap = "round"; c.lineJoin = "round"; const ax = bx + 28, a1 = by + (alta ? 34 : 12), a2 = by + (alta ? 12 : 34), d = alta ? 9 : -9;
+          c.beginPath(); c.moveTo(ax, a1); c.lineTo(ax, a2); c.moveTo(ax - 9, a2 + d); c.lineTo(ax, a2); c.lineTo(ax + 9, a2 + d); c.stroke();
+          c.fillStyle = cl ? "#ffffff" : "#141414"; c.font = "700 19px Arial, Helvetica, sans-serif"; c.fillText(est.cls.toUpperCase(), bx + 48, by + 30); } }
+      // o campo: o mesmo desenho da tela
+      const topo = 24, fh = 846, fw = Math.round((fh * 720) / (BP_H * 10 + topo)), fx = Math.round((W - fw) / 2), fy = 200;
+      const im = await imagemPdf("data:image/svg+xml;charset=utf-8," + encodeURIComponent(bpSvg(l, { claro: cl, topo, px: fw * 2 })));
+      if (!im) throw new Error("não foi possível desenhar o campo.");
+      c.save(); c.beginPath(); c.roundRect(fx, fy, fw, fh, 22); c.clip(); c.drawImage(im, fx, fy, fw, fh); c.restore();
+      c.strokeStyle = cl ? "#d6d6dc" : "#2a2a2a"; c.lineWidth = 2; c.beginPath(); c.roundRect(fx, fy, fw, fh, 22); c.stroke();
+      const blob = await new Promise((ok) => cv.toBlob(ok, "image/png")); if (!blob) throw new Error("o navegador não gerou a imagem.");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bola-parada-" + DRAGON.slug(e.nome) + "-" + DRAGON.slug(l.n || t.nomeTipo) + ".png"; $("#adv-camadas").appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (x) { erro.textContent = "Não foi possível gerar a imagem: " + (x.message || x); }
+    b.disabled = false; b.innerHTML = rotulo;
+  }
   // Fundos da capa e das páginas divisoras (carregados uma vez).
   let bpFundosP = null;
   const bpFundos = () => bpFundosP || (bpFundosP = Promise.all(["assets/bolas-capa.jpg", "assets/bolas-divisoria.jpg"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error("fundo do PDF"); return r.blob(); }).then(blobEmDataUrl))).catch((e) => { bpFundosP = null; throw e; }));
