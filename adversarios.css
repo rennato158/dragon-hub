@@ -436,6 +436,8 @@
 .adv .bp-item .bp-lance { flex: 1; min-width: 0; margin-bottom: 0; }
 .adv .bp-item > .icone { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; background: none; font-size: 18px; color: #a3a3a3; cursor: pointer; }
 .adv .camada.bolas.clara .bp-item > .icone { color: #6b6b6b; }
+/* celular: a barra de abas fica fixa embaixo; sobra espaço no fim da página para o conteúdo não ficar atrás dela */
+@media (max-width: 720px) { #adv { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
 .adv .esc-tec-foto { display: flex; align-items: center; gap: 8px; width: 100%; }
 .adv .esc-tec-foto .avatar { width: 54px; height: 54px; background: #1b1b1b; border: 1px dashed #2a2a2a; flex: none; }
 .adv .esc-tec-foto label.botao { flex: 1; display: inline-flex; justify-content: center; width: auto; text-transform: none; letter-spacing: 0; font-size: 12px; color: #fff; text-align: center; }
