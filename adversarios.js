@@ -1771,7 +1771,6 @@ const DRAGON = (function () {
       : terco === "p" ? '<g transform="translate(0 ' + H + ') scale(1 -1)">' + area + "</g>" : area;
     if (l.cone && terco === "u") s += '<path d="M' + P(l.bola) + 'L303.4 0H376.6Z" fill="' + (cl ? "rgba(200,40,26,.10)" : "rgba(255,255,255,.07)") + '"/><path d="M' + P(l.bola) + "L303.4 0M" + P(l.bola) + 'L376.6 0" stroke="' + ln + '" stroke-dasharray="5 5" fill="none"/>';
     if (l.circ) s += '<circle cx="' + X(l.bola[0]) + '" cy="' + X(l.bola[1]) + '" r="91.5" fill="none" stroke="#c8281a" stroke-width="2" stroke-dasharray="7 6"/>' + (o.mini ? "" : '<text x="' + X(l.bola[0]) + '" y="' + (l.bola[1] * m + 108).toFixed(1) + '" font-size="13" fill="#c8281a">9,15 m</text>');
-    bpElos(l).forEach((f) => { s += '<path d="M' + f.map((a) => P([a.x, a.y])).join("L") + '" stroke="' + (cl ? "#141414" : "#000") + '" stroke-width="7" stroke-linecap="round" fill="none" opacity="' + (cl ? 0.25 : 0.9) + '"/>'; });
     const PRETO = cl ? "#141414" : "#ffffff", AMAR = "#f5b301", VERM = "#c8281a", CINZA = "#8a8a8a"; // no tema escuro o "preto" vira branco, para aparecer
     const T = { z: [cl ? "#141414" : "#111", "#fff", PRETO, ""], i: ["#fff", "#141414", AMAR, ""], q: ["#fff", "#141414", AMAR, ""], r: ["#8a8a8a", "#fff", VERM, ""], b: ["#3a3a3a", "#fff", AMAR, ""], g: [cl ? "#fff" : "#111", cl ? "#141414" : "#fff", CINZA, ""], s: [cl ? "#c9c9cf" : "#555", cl ? "#141414" : "#fff", cl ? "#c9c9cf" : "#555", ""] };
     // Marcador em forma de jogador visto de cima (camisa na cor da função); o time analisado olha para fora do gol que defende.
@@ -1817,9 +1816,9 @@ const DRAGON = (function () {
       s += '<g pointer-events="none"><rect x="' + (a.x * m - w / 2).toFixed(1) + '" y="' + ry.toFixed(1) + '" width="' + w.toFixed(1) + '" height="15" rx="3" fill="#000"/><text x="' + X(a.x) + '" y="' + (ry + 11.2).toFixed(1) + '" font-size="9.5" fill="#fff">' + esc(nome) + "</text></g>";
     });
     { // a bola: pentágono no meio, gomos na borda
-      const bx = l.bola[0] * m, by = l.bola[1] * m, r = 8.5, pol = (ang, raio) => (bx + raio * Math.cos((ang * Math.PI) / 180)).toFixed(1) + "," + (by + raio * Math.sin((ang * Math.PI) / 180)).toFixed(1); let g = "";
-      for (let i = 0; i < 5; i++) { const an = -90 + i * 72; g += '<path d="M' + pol(an, r * 0.42) + "L" + pol(an, r) + '" stroke="#141414" stroke-width="1.1"/><polygon points="' + pol(an + 36 - 15, r) + " " + pol(an + 36, r * 0.66) + " " + pol(an + 36 + 15, r) + '" fill="#141414"/>'; }
-      s += alcas + '<g data-k="bola" class="bp-pega"><circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + r + '" fill="#fff" stroke="#141414" stroke-width="1.5"/>' + g + '<polygon points="' + [0, 1, 2, 3, 4].map((i) => pol(-90 + i * 72, r * 0.42)).join(" ") + '" fill="#141414"/></g>';
+      const bx = l.bola[0] * m, by = l.bola[1] * m, r = 5.1, pol = (ang, raio) => (bx + raio * Math.cos((ang * Math.PI) / 180)).toFixed(1) + "," + (by + raio * Math.sin((ang * Math.PI) / 180)).toFixed(1); let g = "";
+      for (let i = 0; i < 5; i++) { const an = -90 + i * 72; g += '<path d="M' + pol(an, r * 0.42) + "L" + pol(an, r) + '" stroke="#141414" stroke-width="0.7"/><polygon points="' + pol(an + 36 - 15, r) + " " + pol(an + 36, r * 0.66) + " " + pol(an + 36 + 15, r) + '" fill="#141414"/>'; }
+      s += alcas + '<g data-k="bola" class="bp-pega"><circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + r + '" fill="#fff" stroke="#141414" stroke-width="1"/>' + g + '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="11" fill="transparent"/>' + '<polygon points="' + [0, 1, 2, 3, 4].map((i) => pol(-90 + i * 72, r * 0.42)).join(" ") + '" fill="#141414"/></g>';
     }
     return s + "</svg>";
   }
