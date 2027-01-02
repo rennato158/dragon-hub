@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DRAGON HUB</title>
+<title>DRAGÃO HUB</title>
 <link rel="icon" type="image/svg+xml" href="assets/logo-dragon-hub.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -22,7 +22,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="DRAGON HUB">
+<meta name="apple-mobile-web-app-title" content="DRAGÃO HUB">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -579,7 +579,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
 <link rel="stylesheet" href="adversarios.css">
 </head>
 <body>
-<div class="splash" id="splash" role="status" aria-label="Carregando DRAGON HUB"><div class="lg"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGÃO HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGÃO HUB"></div><div class="st">Centro de Inteligência Atlético Clube Goianiense</div><div class="bar"><i></i></div><div class="pc" id="splashPc">0%</div></div>
+<div class="splash" id="splash" role="status" aria-label="Carregando DRAGÃO HUB"><div class="lg"><img class="only-dark" src="assets/logo-dragon-hub-escuro.png" alt="DRAGÃO HUB"><img class="only-light" src="assets/logo-dragon-hub-claro.png" alt="DRAGÃO HUB"></div><div class="st">Centro de Inteligência Atlético Clube Goianiense</div><div class="bar"><i></i></div><div class="pc" id="splashPc">0%</div></div>
 <script>(function(){const sp=document.getElementById('splash'),pc=document.getElementById('splashPc'),bi=sp.querySelector('.bar i'),t0=Date.now(),D=5000;
   const tick=()=>{const k=Math.min(1,(Date.now()-t0)/D);const e=1-Math.pow(1-k,2.2);bi.style.width=(e*100)+'%';pc.textContent=Math.round(e*100)+'%';if(k<1)requestAnimationFrame(tick);else{sp.classList.add('out');setTimeout(()=>sp.remove(),700)}};requestAnimationFrame(tick)})();</script>
 
@@ -608,9 +608,9 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
   </div>
 </div>
 <header>
-  <div class="brand">DRAGON <b>HUB</b></div>
+  <div class="brand">DRAGÃO <b>HUB</b></div>
   <div class="match" hidden>
-    <div class="title" id="matchTitle">DRAGON HUB</div>
+    <div class="title" id="matchTitle">DRAGÃO HUB</div>
     <div class="meta" id="matchMeta"></div>
   </div>
   <nav class="nav" id="nav"><button type="button" class="on" data-view="home">Diretório</button><button type="button" data-view="lances" hidden>Lances</button><button type="button" data-view="indiv">Individuais</button><button type="button" data-view="comps" id="navComps" hidden>Competições</button><button type="button" data-view="plays" id="navPlays">Playlists</button><button type="button" data-view="adv" id="navAdv" hidden>Adversários</button><button type="button" data-view="elenco" id="navElenco" hidden>Usuários</button></nav>
@@ -1115,7 +1115,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
 <div class="modal" id="instModal" hidden>
   <div class="box" style="max-width:460px">
     <form id="instForm">
-      <h3>Instalar o DRAGON HUB</h3>
+      <h3>Instalar o DRAGÃO HUB</h3>
       <p class="pwnote" style="margin:0">O app fica com ícone próprio na tela inicial e abre em tela cheia, sem a barra do navegador. Funciona em iPhone, iPad, celulares e tablets Android.</p>
       <div id="instAndroid" class="inst" hidden><b>Android</b><ol><li>Toque em <b>Instalar agora</b> abaixo.</li><li>Se o botão não aparecer: abra o menu <b>⋮</b> do Chrome e escolha <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li></ol><button type="button" class="btn primary" id="instGo" hidden>Instalar agora</button></div>
       <div id="instIos" class="inst" hidden><b>iPhone e iPad</b><ol><li>Abra este site no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima: na barra de baixo no iPhone, no topo no iPad).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol></div>
@@ -1262,7 +1262,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px s
       const me={name:u.displayName||'Administrador',email,role:'Comissão',func:'Administrador',number:null,groups:[],active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
       try{await db.collection('members').doc(email).set(me);snap=await db.collection('members').doc(email).get()}catch(e){deny(u,'Não consegui criar o cadastro inicial ('+(e.code||e.message)+').');return}
     }
-    if(!snap.exists){deny(u,'A conta <strong>'+u.email+'</strong> não está cadastrada no DRAGON HUB. Peça à comissão para incluir seu e-mail.');return}
+    if(!snap.exists){deny(u,'A conta <strong>'+u.email+'</strong> não está cadastrada no DRAGÃO HUB. Peça à comissão para incluir seu e-mail.');return}
     const me=snap.data();
     if(me.active===false){deny(u,'O cadastro de <strong>'+u.email+'</strong> está inativo. Fale com a comissão.');return}
     const byPassword=(u.providerData||[]).some(p=>p.providerId==='password');
@@ -1566,7 +1566,7 @@ async function pushLocal(n){
 }
 function pushBtn(){const b=document.getElementById('nPush');if(!('Notification' in window)){b.hidden=false;b.disabled=true;b.textContent='Avisos: instale o app na tela inicial';return}
   b.hidden=false;b.disabled=Notification.permission!=='default';b.textContent=Notification.permission==='granted'?'🔔 Avisos ativados':Notification.permission==='denied'?'Avisos bloqueados no aparelho':'🔔 Ativar avisos no telefone'}
-document.getElementById('nPush').onclick=async()=>{try{await Notification.requestPermission()}catch(_){}pushBtn();if(pushOk())navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification('DRAGON HUB',{body:'Avisos ativados neste aparelho.',icon:'assets/icon-192.png',tag:'ok'})).catch(()=>{})};
+document.getElementById('nPush').onclick=async()=>{try{await Notification.requestPermission()}catch(_){}pushBtn();if(pushOk())navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification('DRAGÃO HUB',{body:'Avisos ativados neste aparelho.',icon:'assets/icon-192.png',tag:'ok'})).catch(()=>{})};
 pushBtn();
 function renderNotifs(){
   const unread=notifs.filter(n=>!n.read).length;try{if(navigator.setAppBadge){unread?navigator.setAppBadge(unread):navigator.clearAppBadge()}}catch(_){}const b=document.getElementById('bellN');b.hidden=!unread;b.textContent=unread>99?'99+':unread;
@@ -2844,7 +2844,7 @@ function openExt(){
   const w=window.open('','dimasPlayer','width=1120,height=650');
   if(!w){alert('O navegador bloqueou a nova janela. Permita pop-ups para este site e tente de novo.');return}
   try{yt&&yt.pauseVideo()}catch(_){}
-  const d=w.document;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>DRAGON HUB · Vídeo</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style></head><body><div id="p"></div></body></html>');d.close();
+  const d=w.document;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>DRAGÃO HUB · Vídeo</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style></head><body><div id="p"></div></body></html>');d.close();
   ext={win:w,yt:null,id:curYt};const my=ext;
   w.onYouTubeIframeAPIReady=()=>{if(ext!==my)return;my.yt=new w.YT.Player(d.getElementById('p'),{width:'100%',height:'100%',videoId:my.id,playerVars:{rel:0,modestbranding:1,playsinline:1,origin:location.origin},
     events:{onReady:e=>{const st=pendingSeek!=null?pendingSeek:t;pendingSeek=null;e.target.seekTo(st,true);if(playing||st!==t)e.target.playVideo()}}})};

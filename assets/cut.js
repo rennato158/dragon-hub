@@ -1,4 +1,4 @@
-/* DRAGON HUB · recorte de MP4 sem recompressão.
+/* DRAGÃO HUB · recorte de MP4 sem recompressão.
    Lê só o índice (moov) e os trechos pedidos de um MP4 remoto via leitura por faixas (Range),
    e monta novos MP4 (um por corte ou um único com vários cortes). Também gera ZIP sem compressão. */
 (function (root) {

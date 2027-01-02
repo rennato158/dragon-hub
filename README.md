@@ -1,4 +1,4 @@
-# DRAGON HUB
+# DRAGÃO HUB
 
 Centro de Inteligência Atlético Clube Goianiense: player de vídeo + lances do XML de tagueamento
 (Sportscode/Nacsport), individuais por atleta, playlists, conversas, avisos, usuários e grupos.

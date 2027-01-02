@@ -1,4 +1,4 @@
-/* DRAGON HUB · aba Adversários. Gerado a partir do estilo do DRAGON Adversários, com as cores, fontes e botões do HUB. */
+/* DRAGÃO HUB · aba Adversários. Gerado a partir do estilo do DRAGON Adversários, com as cores, fontes e botões do HUB. */
 .adv {
   --fundo: var(--bg); --painel: var(--panel); --painel-2: var(--panel2); --linha: var(--line); --texto: var(--fg); --texto-2: var(--fg); --suave: var(--muted);
   --rubro: var(--accent); --rubro-claro: var(--accent-text); --rubro-fundo: rgba(200, 40, 26, 0.14); --vermelho: var(--adv-perigo); --verde: #2e9e5b;
@@ -238,7 +238,7 @@
 .adv .cabecalho { flex-wrap: wrap; }
 .adv .cabecalho-lado { flex-wrap: wrap; justify-content: flex-end; }
 .adv #adv-aviso { z-index: 500; }
-/* ---------- ajustes ao layout do DRAGON HUB ---------- */
+/* ---------- ajustes ao layout do DRAGÃO HUB ---------- */
 .adv .titulo { font-family: var(--display); font-weight: 800; letter-spacing: .04em; }
 .adv .cabecalho h1 { font-size: 20px; }
 .adv .heroi h1 { font-size: 26px; }

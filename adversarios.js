@@ -1,4 +1,4 @@
-/* DRAGON HUB · aba Adversários (análise de adversários: competições, equipes, elencos e fichas dos atletas).
+/* DRAGÃO HUB · aba Adversários (análise de adversários: competições, equipes, elencos e fichas dos atletas).
    Gerado a partir do app DRAGON Adversários. Os dados ficam no Firestore do HUB, na coleção "adversarios". */
 (function () {
 /* Núcleo compartilhado entre o app (index.html) e o painel (admin.html):
@@ -111,7 +111,7 @@ const DRAGON = (function () {
     return { publicadoEm: (pacote && pacote.publicadoEm) || "", origem: (pacote && pacote.origem) || "", competicoes, equipes, atletas };
   }
 
-  /* ---------- base online: Firestore do DRAGON HUB, coleção "adversarios" (um documento por pacote, em JSON) ---------- */
+  /* ---------- base online: Firestore do DRAGÃO HUB, coleção "adversarios" (um documento por pacote, em JSON) ---------- */
   const colecao = () => firebase.firestore().collection("adversarios");
   const ERROS = { "permission-denied": "Sua conta não tem permissão para isso.", unavailable: "Failed to fetch", "resource-exhausted": "O documento passou do limite de tamanho da base." };
   function erroBase(e) { const n = new Error(ERROS[e.code] || e.message || String(e)); n.codigo = e.code === "permission-denied" ? "PERMISSION_DENIED" : e.code || ""; return n; }
@@ -178,7 +178,7 @@ const DRAGON = (function () {
   let dados = DRAGON.normalizar(DRAGON.pacoteLocal());
   const estado = { equipeNaTela: "", filtro: "", sub23: false, atleta: null, equipe: null };
   const HUB = () => window.DragonHub || {};
-  const ehAdmin = () => !!(HUB().isAdmin && HUB().isAdmin()); // administrador do DRAGON HUB
+  const ehAdmin = () => !!(HUB().isAdmin && HUB().isAdmin()); // administrador do DRAGÃO HUB
   let ativo = false; // a aba Adversários está na tela
   const IC_LAPIS = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
   const IC_BUSCA_G = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
@@ -1095,7 +1095,7 @@ const DRAGON = (function () {
   larguraEstreita.addEventListener("change", rota);
 
   /* ---------- importar a base do app DRAGON Adversários (só administradores) ----------
-     Lê o que está publicado no projeto antigo (com a conta de lá) e grava na base do DRAGON HUB. */
+     Lê o que está publicado no projeto antigo (com a conta de lá) e grava na base do DRAGÃO HUB. */
   const BASE_ANTIGA = { apiKey: "AIzaSyCxQMYsVApJ7qDW9rdRrl3cHmJk5JwyZBA", projectId: "dragon-adversarios" };
   function importarBase() {
     if (!ehAdmin()) return;
@@ -2328,7 +2328,7 @@ const DRAGON = (function () {
     caixa.showModal();
   }
 
-  /* ---------- ligação com o DRAGON HUB ---------- */
+  /* ---------- ligação com o DRAGÃO HUB ---------- */
   const vazio = () => DRAGON.normalizar({ publicadoEm: "", origem: "vazio", abas: {} });
   window.DragonAdv = {
     // chamado pelo HUB sempre que troca de aba

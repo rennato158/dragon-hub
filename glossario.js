@@ -1,4 +1,4 @@
-/* DRAGON HUB · glossário: mostra em português os descritores das XML (Wyscout e afins).
+/* DRAGÃO HUB · glossário: mostra em português os descritores das XML (Wyscout e afins).
    A XML e os dados gravados ficam como vieram; a tradução vale só para a exibição e a busca.
    Termos padrão abaixo; correções e termos novos ficam no Firestore (settings/glossario) e valem para todos. */
 window.DragonGloss = (function () {

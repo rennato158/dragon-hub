@@ -1,4 +1,4 @@
-/* Configuração do DRAGON HUB.
+/* Configuração do DRAGÃO HUB.
    FIREBASE: Console do Firebase > Configurações do projeto > Seus apps > Config (cole o objeto inteiro).
    BOOTSTRAP: e-mail do primeiro administrador (o mesmo que está em firestore.rules).
    DRIVE_CLIENT / DRIVE_FOLDER: opcionais, só para ligar os vídeos do Google Drive e baixar cortes
