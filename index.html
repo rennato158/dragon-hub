@@ -2816,7 +2816,7 @@ document.getElementById('cropOk').onclick=()=>{
   photo=out.toDataURL('image/jpeg',0.85);cropBox.hidden=true;renderAv();
 };
 show('home');
-return {setMe,show,isAdmin:()=>!!me&&me.func==='Administrador',advEditor:()=>!!me&&me.func!=='Administrador'&&me.advEdit===true&&tabAllowed(me,'adv')&&!(me.hideTabs||[]).includes('adv'),favHas,favClick,noteClick,annClick,markDelete,canTrim,trimOrig,trimSave,athleteFor:t=>{const ids=resolveText(t);const m=ids.length===1?members.find(x=>x.id===ids[0]):null;return m?{id:m.id,name:m.name,photo:m.photo||'',num:m.number}:null},canFav:()=>isStaff(),canDl:()=>isStaff()};
+return {setMe,show,isAdmin:()=>!!me&&me.func==='Administrador',isAthlete:()=>!!me&&me.role==='Atleta'&&me.func!=='Administrador',advEditor:()=>!!me&&me.func!=='Administrador'&&me.advEdit===true&&tabAllowed(me,'adv')&&!(me.hideTabs||[]).includes('adv'),favHas,favClick,noteClick,annClick,markDelete,canTrim,trimOrig,trimSave,athleteFor:t=>{const ids=resolveText(t);const m=ids.length===1?members.find(x=>x.id===ids[0]):null;return m?{id:m.id,name:m.name,photo:m.photo||'',num:m.number}:null},canFav:()=>isStaff(),canDl:()=>isStaff()};
 })();
 </script>
 <script id="data" type="application/json">{"instances": [], "rows": []}</script>

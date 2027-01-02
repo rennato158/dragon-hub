@@ -416,7 +416,7 @@ const DRAGON = (function () {
       funcoes.map((f) => '<option value="' + esc(f) + '">' + esc(f) + "</option>").join("") + "</select></label>" : "";
     tela.innerHTML = '<div class="equipe' + (a ? " com-atleta" : "") + '"><section class="col-lista">' +
       '<div class="heroi"><span class="escudo">' + arte(equipe.imagem, equipe.nome, 300) + '</span><h1 class="titulo">' + esc(equipe.nome) + "</h1><p>" + esc(equipe.competicao) + "</p>" + (ehEditor() ? '<button type="button" class="botao contorno mini" data-acao="editar-equipe" data-id="' + esc(equipe.id) + '">' + IC_LAPIS + "Editar equipe</button>" : "") + "</div>" +
-      (rel || pre || lista.length ? '<div class="acoes">' + acao(rel, "Relatório do adversário", IC_DOC, true) + acao(pre, "Análise do adversário", IC_VIDEO, !rel) + (lista.length ? '<button type="button" class="botao contorno" data-escalacao="' + esc(equipe.id) + '">' + IC_CAMPO + "Provável escalação</button>" : "") + (lista.length ? '<button type="button" class="botao contorno" data-bolas="' + esc(equipe.id) + '">' + IC_CAMPO + "Bolas paradas</button>" : "") + "</div>" : "") +
+      (rel || pre || lista.length ? '<div class="acoes">' + acao(rel, "Relatório do adversário", IC_DOC, true) + acao(pre, "Análise do adversário", IC_VIDEO, !rel) + (lista.length ? '<button type="button" class="botao contorno" data-escalacao="' + esc(equipe.id) + '">' + IC_CAMPO + "Provável escalação</button>" : "") + (lista.length && !(HUB().isAthlete && HUB().isAthlete()) ? '<button type="button" class="botao contorno" data-bolas="' + esc(equipe.id) + '">' + IC_CAMPO + "Bolas paradas</button>" : "") + "</div>" : "") +
       (lista.length ? numeros(lista) : "") +
       ((filtros || ehEditor()) ? '<div class="linha-elenco">' + filtros + (ehEditor() ? (lista.length ? '<button type="button" class="botao contorno mini" data-fotos="' + esc(equipe.id) + '">' + IC_ARQUIVO + "Importar fotos</button>" : "") + '<button type="button" class="botao contorno mini incluir-atleta" data-incluir="' + esc(equipe.id) + '">' + IC_MAIS + "Incluir atleta</button>" : "") + "</div>" : "") +
       (lista.length ? '<div id="adv-elenco">' + htmlElenco(equipe, lista, atletaId) + "</div>" : '<div class="vazio so-celular">O elenco desta equipe ainda não foi cadastrado.</div>') +
@@ -1833,7 +1833,7 @@ const DRAGON = (function () {
     return bp.carga;
   }
   function abrirBolas(equipeId) {
-    const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe) return;
+    const equipe = dados.equipes.find((e) => e.id === equipeId); if (!equipe || (HUB().isAthlete && HUB().isAthlete())) return; // atletas não veem as bolas paradas
     bp.equipe = equipe; bp.lista = atletasDa(equipe); bp.lances = bpLer(equipe); bp.i = 0; bp.sel = null; bp.ferr = "mover"; bp.fotos = {};
     if (bp.lances.some((l) => l.fig === 2)) bpCarregarFotos();
     let c = $("#adv-bolas");
