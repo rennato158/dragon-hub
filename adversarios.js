@@ -1648,7 +1648,9 @@ const DRAGON = (function () {
   const BP_TERCOS = { p: "Primeiro terço", m: "Terço intermediário", u: "Último terço" }; // altura do campo mostrada no arremesso lateral
   const BP_CORES = [["#c8281a", "Vermelho"], ["auto", "Preto ou branco"], ["#f5b301", "Amarelo"], ["#2f7df6", "Azul"], ["#19a05a", "Verde"]];
   // Campos da análise escrita de cada lance (aparecem na tela e no PDF).
-  const BP_AN = [["est", "Estrutura"], ["mov", "Movimentações"], ["zon", "Zona de ataque"], ["reb", "Rebote"], ["tra", "Comportamento em transições"], ["obs", "Observação"]];
+  const BP_ANS = { ofe: [["est", "Estrutura"], ["mov", "Movimentações"], ["zon", "Zona de ataque"], ["reb", "Rebote"], ["tra", "Comportamento em transições"], ["obs", "Observação"]],
+    def: [["est", "Estrutura"], ["ref", "Referências de marcação"], ["reb", "Rebote"], ["seg", "Segunda bola"], ["obs", "Observação"]] }; // os campos mudam com a fase do lance
+  const bpAn = (l) => BP_ANS[l.fase] || BP_ANS.def;
   // Papéis no lance, com os atletas vinculados: uns para a bola parada ofensiva, outros para a defensiva.
   const BP_PAP = { ofe: [["bat", "Batedor"], ["fin", "Finalizador"], ["blo", "Bloqueadores"], ["reb", "Rebotes"]], def: [["lin", "Linha de defensores"], ["blo", "Bloqueios"], ["reb", "Rebotes"]] };
   const BP_H = 42, BP_TOPO = 30, BP_MAX = 12;
@@ -1684,7 +1686,7 @@ const DRAGON = (function () {
         adv: (l.adv || []).map((a, k) => ({ n: String(a.n == null ? k + 1 : a.n).slice(0, 2), x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 28), g: bpNum(a.g, -180, 180, 0) })),
         setas: (l.setas || []).map((t) => ({ a: bpXY(t.a, [30, 20]), b: bpXY(t.b, [36, 14]), c: bpXY(t.c, [33, 17]), cor: /^#[0-9a-f]{6}$/i.test(t.cor || "") ? t.cor : "auto", tr: t.tr ? 1 : 0, e: bpNum(t.e, 1, 8, 3), sp: t.sp ? 1 : 0 })),
         formas: (l.formas || []).map((t) => ({ t: t.t === "c" ? "c" : "q", a: bpXY(t.a, [28, 18]), b: bpXY(t.b, [36, 24]), cor: /^#[0-9a-f]{6}$/i.test(t.cor || "") ? t.cor : "auto", tr: t.tr ? 1 : 0, ch: t.ch ? 1 : 0, e: bpNum(t.e, 1, 8, 2.5), op: bpNum(t.op, 0.05, 1, 0.18) })),
-        obs: String(l.obs || ""), an: Object.fromEntries(BP_AN.slice(0, 5).map(([k]) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), pap: Object.fromEntries(["bat", "fin", "blo", "reb", "lin"].map((k) => [k, [...new Set((l.pap && Array.isArray(l.pap[k]) ? l.pap[k] : []).filter(bpAtleta))]])), tobs: String(l.tobs || "").slice(0, 120), est: l.est === "a" || l.est === "b" ? l.est : "", terco: l.terco === "p" || l.terco === "m" ? l.terco : "u", video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0, fig: l.fig === 2 ? 2 : l.fig ? 1 : 0, so: l.so ? 1 : 0, cam: bpCamLer(l.cam) };
+        obs: String(l.obs || ""), an: Object.fromEntries(["est", "mov", "zon", "reb", "tra", "ref", "seg"].map((k) => [k, String((l.an && l.an[k]) || "").slice(0, 400)])), pap: Object.fromEntries(["bat", "fin", "blo", "reb", "lin"].map((k) => [k, [...new Set((l.pap && Array.isArray(l.pap[k]) ? l.pap[k] : []).filter(bpAtleta))]])), tobs: String(l.tobs || "").slice(0, 120), est: l.est === "a" || l.est === "b" ? l.est : "", terco: l.terco === "p" || l.terco === "m" ? l.terco : "u", video: String(l.video || ""), cone: l.cone ? 1 : 0, circ: l.circ ? 1 : 0, fig: l.fig === 2 ? 2 : l.fig ? 1 : 0, so: l.so ? 1 : 0, cam: bpCamLer(l.cam) };
     });
   }
   const bpPontos = (txt) => txt.split(" ").map((p) => { const f = /^[a-z]/.test(p) ? p[0] : "", n = p.slice(f ? 1 : 0).split(","); return { f, x: +n[0], y: +n[1] }; });
@@ -1736,7 +1738,7 @@ const DRAGON = (function () {
   const bpTexto = (l, k) => (k === "obs" ? l.obs : (l.an && l.an[k]) || "") || "";
   const bpPap = (l, k) => (l.pap && l.pap[k]) || [];
   // Linhas da análise que têm conteúdo: primeiro os papéis (com os nomes dos atletas), depois os textos.
-  const bpLinhas = (l) => BP_PAP[l.fase].map(([k, n]) => [n, bpPap(l, k).map((id) => (bpAtleta(id) || {}).nome).filter(Boolean).join(", ")]).concat(BP_AN.map(([k, n]) => [n, bpTexto(l, k).trim()])).filter((x) => x[1]);
+  const bpLinhas = (l) => BP_PAP[l.fase].map(([k, n]) => [n, bpPap(l, k).map((id) => (bpAtleta(id) || {}).nome).filter(Boolean).join(", ")]).concat(bpAn(l).map(([k, n]) => [n, bpTexto(l, k).trim()])).filter((x) => x[1]);
   // Estatura média dos atletas de linha do lance (o goleiro não entra) e a classificação escolhida: "Estatura nas bolas paradas: 175 cm - Alta".
   function bpEstatura(l) {
     const cm = l.at.filter((a) => a.f !== "g").map((a) => (bpAtleta(a.id) || {}).estaturaCm).filter(Boolean);
@@ -1975,7 +1977,7 @@ const DRAGON = (function () {
       d.addEventListener("close", bpDesenhar); }
     if (soPintar) { d.querySelector(".bp-papeis").outerHTML = bpPapeisHtml(l); return; } // mantém o que está sendo digitado
     d.innerHTML = '<h2 class="titulo">Análise do lance</h2><p class="suave">' + esc(l.n || BP_TIPOS[l.tipo]) + "</p>" + bpPapeisHtml(l) +
-      '<div class="bp-analise"><h3>Texto da análise</h3>' + BP_AN.map(([k, n]) => "<label>" + n + '<textarea class="bp-obs" rows="2" maxlength="400" data-bp-an="' + k + '">' + esc(bpTexto(l, k)) + "</textarea></label>").join("") + "</div>" +
+      '<div class="bp-analise"><h3>Texto da análise</h3>' + bpAn(l).map(([k, n]) => "<label>" + n + '<textarea class="bp-obs" rows="2" maxlength="400" data-bp-an="' + k + '">' + esc(bpTexto(l, k)) + "</textarea></label>").join("") + "</div>" +
       '<button type="button" class="botao bp-fecha" data-bp-fecha>Concluir</button><p class="suave bp-lembrete">Para gravar, use Salvar bolas paradas.</p>';
     d.showModal();
   }
