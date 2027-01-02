@@ -1857,7 +1857,7 @@ const DRAGON = (function () {
   function bpPintarCampo() {
     const l = bp.lances[bp.i], q = $("#adv-bolas .bp-quadro"); if (!l || !q) return;
     const t = bpTitulo(l);
-    q.innerHTML = '<div class="bp-titulo"><b>' + esc(t.t || l.n) + "</b><small>" + esc(t.s || t.tipo) + "</small>" + (l.tobs ? "<em>" + esc(l.tobs) + "</em>" : "") + "</div>" + bpEstCartao(l) + bpSvg(l, { claro: bpClaro(), topo: 76 + (l.tobs ? 20 : 0) + (bpEstatura(l) ? 22 : 0), editar: soAdmin() }); // mais espaço em cima quando o título tem mais linhas
+    q.innerHTML = '<div class="bp-cab"><div class="bp-titulo"><b>' + esc(t.t || l.n) + "</b><small>" + esc(t.s || t.tipo) + "</small>" + (l.tobs ? "<em>" + esc(l.tobs) + "</em>" : "") + "</div>" + bpEstCartao(l) + "</div>" + bpSvg(l, { claro: bpClaro(), topo: 24, editar: soAdmin() }); // o título fica acima do campo (não por cima), para nada se sobrepor // mais espaço em cima quando o título tem mais linhas
   }
   const bpGiroHtml = (l, a) => (l.fig === 1 ? '<label class="bp-giro">Girar<input type="range" min="-180" max="180" step="5" value="' + (a.g || 0) + '" data-bp-giro><output>' + (a.g || 0) + "°</output></label>" : "");
   const bpFaixa = (rotulo, chave, v, min, max, passo, un) => '<label class="bp-giro">' + rotulo + '<input type="range" min="' + min + '" max="' + max + '" step="' + passo + '" value="' + v + '" data-bp-faixa="' + chave + '" data-un="' + un + '"><output>' + v + un + "</output></label>";
@@ -1904,7 +1904,7 @@ const DRAGON = (function () {
     } else if (l) { const t = bpTitulo(l); lado = '<p class="esc-formacao bp-tipo">' + esc(t.tipo) + "</p>"; }
     const botoes = '<div class="esc-botoes">' + (l ? '<button type="button" class="botao" id="adv-bp-pdf">' + IC_PDF + "Baixar PDF</button>" + '<button type="button" class="botao contorno" id="adv-bp-png">' + IC_PDF + "Baixar PNG (slide 16:9)</button>" : "") +
       (adm && (l || (e.bolasParadas && e.bolasParadas !== "[]")) ? '<button type="button" class="botao contorno" id="adv-bp-salvar">Salvar bolas paradas</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-capa>Capa do PDF</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-excluir>Excluir este lance</button>' : "") + '</div><p class="erro" id="adv-bp-erro" role="alert"></p>';
-    if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + '"></div>' + (adm ? bpSelHtml(l) : "");
+    if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + (adm ? "" : " ler") + '"></div>' + (adm ? bpSelHtml(l) : "");
     else meio = '<p class="suave bp-vazio">' + (adm ? "Nenhum lance registrado. Crie o primeiro:" : "Nenhuma bola parada registrada para esta equipe.") + "</p>" + (bp.lances.length ? "" : novos);
     // Na coluna da direita fica a versão escrita; o administrador edita numa janela.
     const linhas = l ? bpLinhas(l) : [];

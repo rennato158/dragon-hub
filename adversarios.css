@@ -343,7 +343,7 @@
 .adv .bp-cores label { display: inline-flex !important; grid: none; width: auto !important; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #a3a3a3; flex: none !important; min-width: 0 !important; }
 .adv .bp-cores input[type=color] { width: 30px !important; min-height: 0 !important; height: 26px; padding: 0 !important; border: 1px solid #3a3a3a; border-radius: 6px; background: none; cursor: pointer; }
 .adv .bp-meio { display: grid; gap: 10px; align-content: start; }
-.adv .bp-quadro { position: relative; border-radius: 14px; border: 1px solid #2a2a2a; overflow: hidden; background: #181818; touch-action: none; user-select: none; -webkit-user-select: none; }
+.adv .bp-quadro { position: relative; border-radius: 14px; border: 1px solid #2a2a2a; overflow: hidden; background: #181818; user-select: none; -webkit-user-select: none; }
 .adv .bp-quadro svg { display: block; width: 100%; height: auto; }
 .adv .bp-quadro .bp-pega { cursor: grab; }
 .adv .bp-quadro.desenhando, .adv .bp-quadro.desenhando .bp-pega { cursor: crosshair; }
@@ -438,6 +438,17 @@
 .adv .camada.bolas.clara .bp-item > .icone { color: #6b6b6b; }
 /* celular: a barra de abas fica fixa embaixo; sobra espaço no fim da página para o conteúdo não ficar atrás dela */
 @media (max-width: 720px) { #adv { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+/* cabeçalho do campograma: título à esquerda e cartão da estatura à direita, em fluxo normal (quebra em telas estreitas) */
+.adv .bp-quadro .bp-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 14px; padding: 12px 14px 10px; }
+.adv .bp-quadro .bp-cab .bp-titulo { position: static; flex: 1 1 220px; min-width: 0; right: auto; }
+.adv .bp-quadro .bp-cab .bp-titulo em { max-width: none; }
+.adv .bp-quadro .bp-cab .bp-est-cartao { position: static; margin: 0; flex: none; }
+@media (max-width: 700px) { .adv .bp-quadro .bp-cab .bp-est-cartao { width: 100%; justify-content: space-between; } .adv .bp-est-cartao b { font-size: 20px; } }
+/* toque: o campo deixa a página rolar; só as peças (e o campo inteiro, ao desenhar) seguram o toque para arrastar */
+.adv .bp-quadro .bp-pega { touch-action: none; }
+.adv .bp-quadro.desenhando { touch-action: none; }
+.adv .bp-quadro.ler .bp-pega { touch-action: auto; cursor: default; }
+.adv .esc-vaga.fixa { touch-action: auto; }
 .adv .esc-tec-foto { display: flex; align-items: center; gap: 8px; width: 100%; }
 .adv .esc-tec-foto .avatar { width: 54px; height: 54px; background: #1b1b1b; border: 1px dashed #2a2a2a; flex: none; }
 .adv .esc-tec-foto label.botao { flex: 1; display: inline-flex; justify-content: center; width: auto; text-transform: none; letter-spacing: 0; font-size: 12px; color: #fff; text-align: center; }
