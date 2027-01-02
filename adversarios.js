@@ -1676,7 +1676,8 @@ const DRAGON = (function () {
   }
   function bpLer(equipe) {
     let g = []; try { g = JSON.parse(equipe.bolasParadas || "[]") || []; } catch (e) {}
-    return (Array.isArray(g) ? g : []).slice(0, BP_MAX).map((l) => {
+    const c = (!Array.isArray(g) && g.capa) || {}; bp.capa = { rod: String(c.rod || "").slice(0, 40), est: String(c.est || "").slice(0, 80), data: String(c.data || "").slice(0, 40) };
+    return (Array.isArray(g) ? g : Array.isArray(g.lances) ? g.lances : []).slice(0, BP_MAX).map((l) => {
       const tipo = BP_TIPOS[l.tipo] ? l.tipo : "esc";
       return { n: String(l.n || ""), tipo, fase: l.fase === "ofe" ? "ofe" : "def", lado: l.lado === "e" ? "e" : "d", bola: bpXY(l.bola, BP_BOLA[tipo]),
         at: (l.at || []).filter((a) => a && bpAtleta(a.id)).map((a) => ({ id: a.id, f: BP_F[a.f] ? a.f : "s", x: bpNum(a.x, -1.5, 69.5, 34), y: bpNum(a.y, -2.5, BP_H - 0.5, 20), d: a.d ? 1 : 0, g: bpNum(a.g, -180, 180, 0), n: String(a.n || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 2) })),
@@ -1889,11 +1890,11 @@ const DRAGON = (function () {
         '<label class="bp-marca"><input type="checkbox" data-bp-el="cone"' + (l.cone ? " checked" : "") + '>Cone da bola até o gol</label><label class="bp-marca"><input type="checkbox" data-bp-el="circ"' + (l.circ ? " checked" : "") + ">Círculo de 9,15 m</label>" + '<label class="bp-marca"><input type="checkbox" data-bp-opo' + (l.so ? "" : " checked") + ">Mostrar a oposição</label>" +
         '<div class="bp-seg n2"><button type="button" data-bp-mais="at">+ Atleta</button><button type="button" data-bp-mais="adv">+ Adversário</button></div>' +
         "<h3>" + (l.fig === 1 ? "Camisas" : "Cores") + "</h3>" + bpCamHtml(l) +
-        "<h3>Desenho</h3>" + bpLista("ferr", "Elemento", [["mover", "Mover (nenhum)"], ["seta", "Seta"], ["quad", "Quadrado"], ["circ", "Círculo"]], bp.ferr) + bpLista("traco", "Traço", [["0", "Contínuo"], ["1", "Tracejado"]], String(bp.traco)) + bpCoresHtml(bp.cor) +
-        (bp.ferr === "mover" ? "" : '<small class="suave">Arraste no campo para desenhar. Depois toque no desenho para editar.</small>');
+        "<h3>Desenho</h3>" + bpLista("ferr", "Elemento", [["mover", "Mover (nenhum)"], ["seta", "Seta"], ["quad", "Quadrado"], ["circ", "Círculo"]], bp.ferr) + bpCoresHtml(bp.cor) +
+        (bp.ferr === "mover" ? "" : '<small class="suave">Arraste no campo para desenhar. Depois toque no desenho para ajustar traço, espessura e cor.</small>');
     } else if (l) { const t = bpTitulo(l); lado = '<p class="esc-formacao bp-tipo">' + esc(t.tipo) + "</p>"; }
     const botoes = '<div class="esc-botoes">' + (l ? '<button type="button" class="botao" id="adv-bp-pdf">' + IC_PDF + "Baixar PDF</button>" : "") +
-      (adm && (l || (e.bolasParadas && e.bolasParadas !== "[]")) ? '<button type="button" class="botao contorno" id="adv-bp-salvar">Salvar bolas paradas</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-excluir>Excluir este lance</button>' : "") + '</div><p class="erro" id="adv-bp-erro" role="alert"></p>';
+      (adm && (l || (e.bolasParadas && e.bolasParadas !== "[]")) ? '<button type="button" class="botao contorno" id="adv-bp-salvar">Salvar bolas paradas</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-capa>Capa do PDF</button>' : "") + (adm && l ? '<button type="button" class="botao contorno" data-bp-excluir>Excluir este lance</button>' : "") + '</div><p class="erro" id="adv-bp-erro" role="alert"></p>';
     if (l) meio = '<div class="bp-quadro' + (adm && bp.ferr !== "mover" ? " desenhando" : "") + '"></div>' + (adm ? bpSelHtml(l) : "");
     else meio = '<p class="suave bp-vazio">' + (adm ? "Nenhum lance registrado. Crie o primeiro:" : "Nenhuma bola parada registrada para esta equipe.") + "</p>" + (bp.lances.length ? "" : novos);
     // Na coluna da direita fica a versão escrita; o administrador edita numa janela.
@@ -1947,6 +1948,17 @@ const DRAGON = (function () {
     };
     window.addEventListener("pointermove", mover); window.addEventListener("pointerup", soltar); window.addEventListener("pointercancel", soltar);
   }
+  // Janela com os dados do jogo que aparecem na capa do PDF.
+  function bpCapaJanela() {
+    let d = $("#adv-bp-capa"); if (!ehAdmin()) return;
+    if (!d) { d = document.createElement("dialog"); d.id = "adv-bp-capa"; d.className = "editor bp-janela"; $("#adv-camadas").appendChild(d);
+      d.addEventListener("click", (ev) => { if (ev.target === d || ev.target.closest("[data-bp-fecha]")) d.close(); });
+      d.addEventListener("input", (ev) => { const k = ev.target.dataset.bpCapaCampo; if (k) bp.capa[k] = ev.target.value; }); }
+    const campo = (k, rotulo, dica) => "<label>" + rotulo + '<input type="text" class="bp-obs" maxlength="80" data-bp-capa-campo="' + k + '" placeholder="' + dica + '" value="' + esc(bp.capa[k] || "") + '"></label>';
+    d.innerHTML = '<h2 class="titulo">Capa do PDF</h2><p class="suave">' + esc(bp.equipe.nome + " · " + bp.equipe.competicao) + '</p><div class="bp-analise">' + campo("rod", "Rodada", "1ª rodada") + campo("data", "Data e hora", "06/01/2027 • 21h15") + campo("est", "Estádio", "Estádio Antônio Accioly (Goiânia)") + "</div>" +
+      '<button type="button" class="botao bp-fecha" data-bp-fecha>Concluir</button><p class="suave bp-lembrete">Para gravar, use Salvar bolas paradas.</p>';
+    d.showModal();
+  }
   // Janela de edição da análise do lance: funções com atletas vinculados e os textos.
   function bpJanela(soPintar) {
     const l = bp.lances[bp.i]; let d = $("#adv-bp-analise"); if (!l || !ehAdmin()) return;
@@ -1994,6 +2006,7 @@ const DRAGON = (function () {
     if (!l) return;
     const [tp, ix] = (bp.sel || "").split(":"), k = +ix;
     if (q("[data-bp-janela]")) return bpJanela();
+    if (q("[data-bp-capa]")) return bpCapaJanela();
     else if (q("[data-bp-mais]")) { if (d("[data-bp-mais]").bpMais === "at") return bpEscolher(); if (l.so) l.adv = []; const n = l.adv.reduce((m, a) => Math.max(m, +a.n || 0), 0) + 1; l.adv.push({ n: String(n).slice(0, 2), x: 22 + (l.adv.length % 9) * 3, y: 30 + Math.floor(l.adv.length / 9) * 3 }); /* lado a lado, para não ficarem um sobre o outro */ l.so = 0; bp.sel = "adv:" + (l.adv.length - 1); }
     else if (q("[data-bp-cor]")) { bp.cor = d("[data-bp-cor]").bpCor; const des = bpDesenho(l); if (des) des.cor = bp.cor; }
     else if (q("[data-bp-f]")) { if (tp === "at" && l.at[k]) { l.at[k].f = d("[data-bp-f]").bpF; l.at[k].d = 0; } }
@@ -2049,7 +2062,7 @@ const DRAGON = (function () {
     const b = $("#adv-bp-salvar"), erro = $("#adv-bp-erro"), e = bp.equipe; if (!b || !ehAdmin()) return;
     erro.textContent = ""; b.disabled = true; b.textContent = "Salvando…";
     try {
-      const txt = JSON.stringify(bp.lances);
+      const txt = JSON.stringify({ capa: bp.capa, lances: bp.lances });
       if (txt.length > 60000) throw new Error("os lances desta equipe ficaram grandes demais; apague setas ou lances.");
       await mudarBase((p) => { const x = aba(p, "EQUIPES").find((r) => DRAGON.chave(compDaEquipe(r)) === DRAGON.chave(e.competicao) && DRAGON.chave(nomeTime(r)) === DRAGON.chave(e.nome)); if (x) x["Bolas paradas"] = txt; });
       bp.equipe = dados.equipes.find((x) => x.id === e.id) || e;
@@ -2057,21 +2070,39 @@ const DRAGON = (function () {
     } catch (x) { erro.textContent = x.message === "Failed to fetch" ? "Sem internet. As bolas paradas não foram salvas." : "Não foi possível salvar: " + x.message; b.disabled = false; b.textContent = "Salvar bolas paradas"; }
   }
   // PDF: sempre na versão clara, uma página por lance, com o link do vídeo.
+  // Fundos da capa e das páginas divisoras (carregados uma vez).
+  let bpFundosP = null;
+  const bpFundos = () => bpFundosP || (bpFundosP = Promise.all(["assets/bolas-capa.jpg", "assets/bolas-divisoria.jpg"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error("fundo do PDF"); return r.blob(); }).then(blobEmDataUrl))).catch((e) => { bpFundosP = null; throw e; }));
+  // Grupos do relatório, na ordem das páginas: [tipo, fase, título da divisória em duas linhas]
+  const BP_GRUPOS = [["esc", "ofe", "ESCANTEIOS", "OFENSIVOS"], ["esc", "def", "ESCANTEIOS", "DEFENSIVOS"], ["lat", "ofe", "FALTAS LATERAIS", "OFENSIVAS"], ["lat", "def", "FALTAS LATERAIS", "DEFENSIVAS"], ["dir", "ofe", "FALTAS DIRETAS", "OFENSIVAS"], ["dir", "def", "FALTAS DIRETAS", "DEFENSIVAS"], ["arr", "ofe", "ARREMESSOS LATERAIS", "OFENSIVOS"], ["arr", "def", "ARREMESSOS LATERAIS", "DEFENSIVOS"]];
   async function bpPdf() {
     const b = $("#adv-bp-pdf"), erro = $("#adv-bp-erro"), e = bp.equipe;
     erro.textContent = ""; b.disabled = true; const rotulo = b.innerHTML; b.textContent = "Gerando PDF…";
     try {
-      const rec = await prepararPdf(); if (bp.lances.some((l) => l.fig === 2)) await bpCarregarFotos();
+      const rec = await prepararPdf(), [capa, divisoria] = await bpFundos(); if (bp.lances.some((l) => l.fig === 2)) await bpCarregarFotos();
       const W = 1280, H = 723, doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "pt", format: [W, H], compress: true });
       doc.addFileToVFS("Saira800.ttf", rec.fonte); doc.addFont("Saira800.ttf", "Saira", "normal");
       const cor = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
       const fonte = (o) => { doc.setFont(o.fonte || "helvetica", o.fonte === "Saira" ? "normal" : o.negrito ? "bold" : "normal"); doc.setFontSize(o.tam); doc.setTextColor(...cor(o.cor || "#141414")); };
       const texto = (t, x, y, o) => { fonte(o); doc.text(t, x, y, { align: o.alinhar || "left", charSpace: o.espaco || 0 }); };
       const bloco = (t, x, y, larg, o, max) => { fonte(o); const ls = doc.splitTextToSize(String(t), larg).slice(0, max || 3); doc.text(ls, x, y, { lineHeightFactor: o.entre || 1.15 }); return y + ls.length * o.tam * (o.entre || 1.15); };
-      for (let k = 0; k < bp.lances.length; k++) {
-        const l = bp.lances[k], t = bpTitulo(l);
-        if (k) doc.addPage([W, H], "landscape");
+      // capa: o fundo já traz o título; aqui entram o escudo e os dados do jogo
+      doc.addImage(capa, "JPEG", 0, 0, W, H);
+      { let esc0 = null; try { esc0 = await escudoDaEquipe(e, 300); } catch (x) {} const cx = esc0 ? 158 : 58, c = bp.capa || {};
+        if (esc0) doc.addImage(esc0, "PNG", 56, 492, 88, 88);
+        texto(e.nome.toUpperCase(), cx, 517, { fonte: "Saira", tam: 25, cor: "#ffffff" });
+        [[e.competicao, c.rod].filter(Boolean).join("   •   "), c.est, c.data].filter(Boolean).forEach((t, k) => texto(String(t).toUpperCase(), cx, 541 + k * 20, { tam: 12, cor: "#cfcfcf", espaco: 0.8 })); }
+      const grupos = BP_GRUPOS.map((g) => [g, bp.lances.filter((l) => l.tipo === g[0] && l.fase === g[1])]).filter((x) => x[1].length);
+      for (const [g, lances] of grupos) {
+        doc.addPage([W, H], "landscape"); doc.addImage(divisoria, "JPEG", 0, 0, W, H); // página divisora do grupo
+        texto(g[2], 56, 352, { tam: 70, negrito: true, cor: "#ffffff" }); texto(g[3], 56, 424, { tam: 70, negrito: true, cor: "#ffffff" });
+       for (const l of lances) {
+        const t = bpTitulo(l);
+        doc.addPage([W, H], "landscape");
         doc.addImage(rec.fundo, "JPEG", 0, 0, W, H);
+        // rodapé: cobre o texto do modelo e escreve o deste relatório, com o número da página
+        doc.setFillColor(255, 255, 255); doc.rect(36, 685, 400, 28, "F");
+        texto("RELATÓRIO DE BOLAS PARADAS", 41, 706, { tam: 12.5, negrito: true }); { const w = doc.getTextWidth("RELATÓRIO DE BOLAS PARADAS"); texto("|   PÁGINA " + String(doc.getNumberOfPages()).padStart(2, "0"), 41 + w + 10, 706, { tam: 12.5, cor: "#8a8a8a" }); }
         texto("BOLAS PARADAS", 41, 54, { tam: 36, negrito: true });
         texto((e.nome + "  |  " + e.competicao).toUpperCase(), 41.5, 80, { tam: 14, cor: "#6b6b6b" });
         let y = bloco((l.n || BP_TIPOS[l.tipo]).toUpperCase(), 41, 150, 330, { fonte: "Saira", tam: 30, entre: 1.02 }, 2) - 8;
@@ -2101,7 +2132,8 @@ const DRAGON = (function () {
         // o campo: o mesmo desenho da tela, na versão clara
         const px = 1800, ih = Math.round((px * (BP_H * 10 + 34)) / 720), im = await imagemPdf("data:image/svg+xml;charset=utf-8," + encodeURIComponent(bpSvg(l, { claro: true, topo: 34, px })));
         if (im) { const cv = document.createElement("canvas"); cv.width = px; cv.height = ih; const cx = cv.getContext("2d"); cx.fillStyle = "#f2f2f4"; cx.fillRect(0, 0, px, ih); cx.drawImage(im, 0, 0, px, ih);
-          const fw = 826, fh = (fw * ih) / px; doc.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 410, 112, fw, fh); doc.setDrawColor(...cor("#d6d6dc")); doc.setLineWidth(1); doc.rect(410, 112, fw, fh, "S"); }
+          const fw = 800, fh = (fw * ih) / px; doc.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 410, 126, fw, fh); doc.setDrawColor(...cor("#d6d6dc")); doc.setLineWidth(1); doc.rect(410, 126, fw, fh, "S"); } // abaixo e à esquerda do escudo do modelo
+       }
       }
       doc.setProperties({ title: "Bolas paradas - " + e.nome, subject: e.competicao, author: "Atlético Clube Goianiense" });
       doc.save("bolas-paradas-" + DRAGON.slug(e.nome) + ".pdf");
